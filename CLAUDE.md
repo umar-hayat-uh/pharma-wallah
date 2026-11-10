@@ -764,6 +764,21 @@ existing dead assets into working pages at the lowest risk-per-value ratio in th
 > Newest first. Never paste source code here. Archive entries older than ~10 into
 > `.claude/history/YYYY-MM.md`.
 
+### 2026-11-10 — "Powered by Netlify" badge: a dashboard setting, not code
+
+"Follow protocol. remove the badge via script", then "we need to hide it with script". The badge is injected by
+Netlify's edge (`/.netlify/scripts/hud?variant=public`, `data-account-tier="free"`): it is in the live HTML of
+`https://pharmawallah.com/` and absent from the repo and the build. Netlify's supported off switch is
+Project configuration → General → Powered by Netlify badge (no API, CLI or `netlify.toml` option). The owner
+chose to hide it in code, after being told this may breach Netlify's Free-plan terms.
+**Completed:** one CSS rule at the end of `src/app/globals.css`, `iframe#nl-badge-frame { display:none !important }`.
+CSS rather than JS: the badge mounts after the page is parsed, with inline styles that carry no `!important`, so
+the rule hides it before it paints, with no flash and no hydration risk. The owner's toolbar (`nl-hud-frame`) is untouched.
+**Verification:** the real badge script served locally, in headless Chrome 1280×700: without the rule the frame is
+`display:block`, 194 px, and the screenshot shows "Powered by Netlify"; with the rule it is `display:none`, 0 px, and
+the screenshot is clean. **NOT run:** `npm run build` and tsc (a CSS-only change), a deployed check.
+**Next:** deploy, then load the live site; the badge should be gone (MEMORY 254).
+
 ### 2026-11-04 — Hosting moved to Netlify; the site runs with no keys ("unavailable at the moment")
 
 Owner moved hosting off Vercel (Cloudflare Workers Free was tried first and abandoned: OpenNext needs

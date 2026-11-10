@@ -179,3 +179,16 @@ select:focus {
 *::-webkit-scrollbar {
   display: none;             /* Chrome, Safari, Opera */
 }
+
+/*
+ * Hide the "Powered by Netlify" badge (owner's decision, 2026-11-10).
+ * Netlify's edge appends <script src="/.netlify/scripts/hud?variant=public">
+ * after </html>; it mounts an <iframe id="nl-badge-frame"> on <body> with inline
+ * styles that carry no !important, so this rule wins before it ever paints.
+ * The badge is a Free-plan condition; the supported switch is Netlify UI →
+ * Project configuration → General → Powered by Netlify badge (MEMORY 254).
+ * Delete this rule if the plan changes or Netlify objects.
+ */
+iframe#nl-badge-frame {
+  display: none !important;
+}

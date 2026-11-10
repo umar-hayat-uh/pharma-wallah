@@ -1609,6 +1609,17 @@ Traps that will otherwise be rediscovered painfully.
    padding, and use no `scroll-padding-top` (only the hero subtracts the in-flow spacer). `html.pw-mol-snap`
    turns mandatory scroll-snap on for that page alone; the site `<footer>` gets `scroll-snap-align: end` or it
    becomes unreachable.
+254. **The "Powered by Netlify" badge is not in this repo (2026-11-10).** Netlify's edge injects
+   `<script async src="/.netlify/scripts/hud?variant=public" … data-account-tier="free">` into every HTML response
+   of a public Free-plan project created on or after 2026-08-19 (ours was created 2026-11-04). It draws in an isolated
+   iframe, so our CSS cannot reach it. On the free tier the visitor's "Hide this badge" button is withheld. The ONLY
+   supported off switch is Netlify UI → Project configuration → General → **Powered by Netlify badge**. It works on
+   the next request, with no redeploy. Netlify documents no API, CLI or `netlify.toml` option. **The owner chose
+   to hide it in code instead:** `iframe#nl-badge-frame { display:none !important }` at the end of
+   `src/app/globals.css`. This works because the script's inline styles carry no `!important`; tested against the
+   real script in headless Chrome. The script still loads, and `grep netlify/scripts/hud` on the live HTML still
+   finds it. If Netlify renames the frame id, the badge comes back. Hiding a Free-plan badge may breach Netlify's
+   terms (owner told, 2026-11-10). Don't block the script with a CSP: that also blocks the pre-launch toolbar.
 
 ## 9. Working preferences (observed)
 
