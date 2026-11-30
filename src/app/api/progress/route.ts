@@ -112,10 +112,15 @@ export async function GET() {
     };
   }
 
+  // Awaited (2026-11-30): a serverless function can be frozen as soon as it
+  // responds, so a fire-and-forget write may never reach Upstash — and then
+  // every dashboard load reads Postgres again. Still fails open.
   if (redis) {
-    redis
-      .set(cacheKey, payload, { ex: PROGRESS_CACHE_TTL_SECONDS })
-      .catch((err) => console.error("[progress GET] cache write failed", err));
+    try {
+      await redis.set(cacheKey, payload, { ex: PROGRESS_CACHE_TTL_SECONDS });
+    } catch (err) {
+      console.error("[progress GET] cache write failed", err);
+    }
   }
 
   return NextResponse.json(payload, { headers: { "X-Cache": "MISS" } });

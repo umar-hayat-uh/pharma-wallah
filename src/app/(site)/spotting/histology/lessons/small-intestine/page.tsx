@@ -27,7 +27,7 @@ const THEORY = (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
       <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
         <img
-          src="/images/spotting/histology/small-intestine.jpg"
+          src="/images/spotting/histology/small-intestine.webp"
           alt="Low magnification of small intestine showing villi and crypts"
           className="w-full h-auto rounded-lg shadow-sm"
         />
@@ -37,7 +37,7 @@ const THEORY = (
       </figure>
       <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
         <img
-          src="/images/spotting/histology/small-intestine-high.jpg"
+          src="/images/spotting/histology/small-intestine-high.webp"
           alt="Peyer's patch in the ileum"
           className="w-full h-auto rounded-lg shadow-sm"
         />

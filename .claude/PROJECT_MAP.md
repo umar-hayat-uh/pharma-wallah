@@ -27,7 +27,8 @@
 | Where are Gemini prompts? | Inline in each AI route under `src/app/api/` — see the AI table below |
 | Where are external drug/literature API clients? | `src/lib/api/*.ts` |
 | Where are the brand colours? | `tailwind.config.ts` (`brandBlue`, `brandGreen`, `clinical*`) |
-| Where is the clinical subdomain detected? | `src/middleware.ts` → `x-subdomain` header → `src/app/layout.tsx` |
+| Where is the clinical subdomain detected? | `src/middleware.ts` (rewrites `clinical.…/` → `/clinical`) + `src/components/AppShell.tsx` (navbar chosen in the browser) — since 2026-11-30 |
+| Where does a page's metadata come from? | its generated `layout.tsx` → `routeMetadata(path)` (`src/lib/route-metadata.ts`, `scripts/generate-route-metadata.mjs`); the root layout reads no request (static rendering) |
 | Where are the lab simulations? | `/virtual-labs` (4 × 3D labs) — `src/lib/virtual-labs/` + `src/components/virtual-labs/`; legacy `/simulations` removed 2026-10-20. See `.claude/skills/virtual-labs/SKILL.md` |
 | How do I add an ad? | `<AdSlot slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_*} />` — `.claude/skills/adsense-monetization/SKILL.md` |
 
@@ -38,7 +39,7 @@
 | Concern | Files |
 | --- | --- |
 | Root layout, theming, PWA manifest, analytics | `src/app/layout.tsx`, `src/components/AppShell.tsx`, `public/manifest.json` |
-| **Advertising (AdSense)** | `src/components/calculators/AdSlot.tsx` (the only placement component), `src/lib/adsense.ts` (publisher ID, app-safe), `src/lib/ads/split-for-ads.ts` (lesson in-content spacing), the loader in `src/app/layout.tsx`, `public/ads.txt`, `src/app/(site)/calculation-tools/(tools)/layout.tsx` (nav strip + band under every tool). The home landing has no placement. |
+| **Advertising (AdSense)** | `src/components/calculators/AdSlot.tsx` (the only placement component), `src/lib/adsense.ts` (publisher ID, app-safe), `src/lib/ads/split-for-ads.ts` (lesson in-content spacing), the loader (`adsLoaderScript` in `src/lib/consent.ts`, inlined by `src/app/layout.tsx`; consent banner `ConsentGate`), `public/ads.txt`, `src/app/(site)/calculation-tools/tool-frame.tsx` (nav strip + band under every tool). The home landing has no placement. |
 | Subdomain + auth gating | `src/middleware.ts` |
 | Build / PWA config | `next.config.mjs` |
 | Design tokens | `tailwind.config.ts`, `src/app/globals.css`, `src/Style/` |
@@ -54,8 +55,8 @@
 ---
 
 ### Search engines & review metadata (added 2026-09-23)
-- `src/lib/seo.ts` — per-path title/description/noindex (`STATIC_META`, `NOINDEX_PREFIXES`, slug-derived spotting/MCQ), `canonicalFor()`; read by `src/app/layout.tsx` via the `x-pathname` header set in `src/middleware.ts` (MEMORY 162)
-- `src/app/(site)/calculation-tools/(tools)/layout.tsx` — `generateMetadata` for every calculator from `tool-index.ts` (`HUB_SUBJECTS` + `UNLISTED_TOOLS`)
+- `src/lib/seo.ts` — per-path title/description/noindex (`STATIC_META`, `NOINDEX_PREFIXES`, slug-derived spotting/MCQ), `canonicalFor()`; read at build time via `routeMetadata(path)` in each route's generated layout (`src/lib/route-metadata.ts`) set in `src/middleware.ts` (MEMORY 162)
+- `src/app/(site)/calculation-tools/tool-frame.tsx` — `toolMetadata(slug)` + `ToolFrame` for every calculator from `tool-index.ts`, rendered by each tool's generated `(tools)/<slug>/layout.tsx`
 - `src/app/robots.ts`, `src/app/sitemap.ts` — both derived from the registries
 - `src/lib/mcq-availability.ts` — which MCQ subjects have a bank; used by the hub, semester pages, metadata and sitemap
 
@@ -92,7 +93,8 @@
 | Client read hook (module-scope cache, 20s stale) | `src/hooks/useProgress.ts` |
 | Page-visit tracker | `src/hooks/useTracker.ts`, `src/components/UnitTracker.tsx` |
 | Cache keys / TTL | `src/lib/redis.ts` → `progressCacheKey()`, `PROGRESS_CACHE_TTL_SECONDS` |
-| Rate limiters | `src/lib/rateLimit.ts` |
+| Rate limiters | `src/lib/rateLimit.ts` (incl. the three Gemini routes' limiters and `clientIp()`, 2026-11-30) |
+| CDN caching for public API answers (`publicCache()`, policies, `Netlify-Vary`) | `src/lib/http-cache.ts` — used by `api/clinical/{amr,drug-drug-interactions,drug-food-interactions,pubmed,medlineplus,clinicaltrials}` and `api/drugs/{finder,adverse-effects}` (+ `suggest/`) |
 | Authorization point | Inside both progress routes: `auth.getUser()` then `.eq("user_id", user.id)` on a **service-role** client |
 | Tables | `progress`, `unit_progress`, `flashcard_progress`, `quiz_attempts`, `spotting_progress`, `activity_log` |
 
@@ -185,13 +187,14 @@ Separate from the tournament below. Skill: `.claude/skills/battle-royale/`.
 | One tool | `src/app/(site)/calculation-tools/(tools)/<tool-slug>/page.tsx` |
 | Clinical-only tool hub | `src/app/clinical/dose-calculators/page.tsx`, `src/app/clinical/calculators/page.tsx` |
 | **Dead legacy registry — do not edit** | `src/app/api/calculators.tsx` |
-| **Web-only wrapper for every tool** | `src/app/(site)/calculation-tools/(tools)/layout.tsx` — never reaches the APK |
+| **Web-only wrapper for every tool** | `src/app/(site)/calculation-tools/tool-frame.tsx` via each tool's generated `layout.tsx` — never reaches the APK |
+| **Lazy charts** | `src/components/calculators/lazy-recharts.tsx` (`WithRecharts`, `ChartPanel` render functions) — no tool imports `recharts` statically |
 | **Android app catalogue (all 104)** | `mobile/app/_data/tool-registry.ts` |
 | **Shared calculator kit** | `src/components/calculators/` — shell, fields, result card, `AdSlot`, and the lab layer below. **All 104 tool pages import it** (complete 2026-09-20) |
 | Liquid-glass surfaces | `src/components/calculators/ResultCard.tsx` and `ModeSwitch.tsx` — transform-only `animate-calc-sheen` / `animate-calc-tide` layers behind the content; keyframes are in `tailwind.config.ts`. `ModeSwitch` uses `backdrop-saturate` on fine pointers only and a pre-saturated fill under `[@media(hover:none)]`. Reaches the APK, which re-exports the real tool pages |
 | Pure maths siblings (`_x.ts` next to a large tool page) | `dose-response-curve-generator/_curves.ts` (Hill curves), `ed50-td50-ld50-calculator/_probit.ts` (probit regression), `opioid-mme-calculator/_mme.ts`, `geriatric-dosing-calculator/_geriatric.ts`, `vancomycin-auc-calculator/_vanco.ts` (1-compartment PK + dose optimiser), `tpn/_tpn.ts` (admixture engine), `osmolality-calculators/_osmolality.ts` (5 calculators), `reconstitution-calculator/_recon.ts` (11-drug database), `animal-dose/_animal.ts`, `renal-dosing-adjuster/_renal.ts` (20-drug database + CrCl/CKD-EPI/KDIGO). Each is DOM-free and hand-checkable with `node` |
-| **"How to use the calculators" guide** (2026-10-08) | `src/components/calculator-guide/` — `CalculatorGuide.tsx` (the page), `GuideTour.tsx` (8-step tour: Back/Next/Skip, arrows, swipe), `illustrations.tsx` (generic sketches, never screenshots), `content.ts` (all copy as data + the measured facts it relies on, MEMORY 190), `guide.css` (`.pw-guide`). Web route `src/app/(site)/calculation-tools/how-to-use/page.tsx` (outside `(tools)/` on purpose); app route `mobile/app/how-to-use/page.tsx`. Entry points: hub hero link, "How to use" in `(tools)/layout.tsx`, header menu (`menuData`/`menuMeta`), sitemap; in the app the ? in `MobileShell` and the first-use card in `ToolHub` |
-| Calculator disclaimer ("educational purposes only") | `src/components/calculators/CalcDisclaimer.tsx`, mounted only in `(tools)/layout.tsx` (web) and `mobile/app/_components/MobileShell.tsx` (APK) |
+| **"How to use the calculators" guide** (2026-10-08) | `src/components/calculator-guide/` — `CalculatorGuide.tsx` (the page), `GuideTour.tsx` (8-step tour: Back/Next/Skip, arrows, swipe), `illustrations.tsx` (generic sketches, never screenshots), `content.ts` (all copy as data + the measured facts it relies on, MEMORY 190), `guide.css` (`.pw-guide`). Web route `src/app/(site)/calculation-tools/how-to-use/page.tsx` (outside `(tools)/` on purpose); app route `mobile/app/how-to-use/page.tsx`. Entry points: hub hero link, "How to use" in `tool-frame.tsx`, header menu (`menuData`/`menuMeta`), sitemap; in the app the ? in `MobileShell` and the first-use card in `ToolHub` |
+| Calculator disclaimer ("educational purposes only") | `src/components/calculators/CalcDisclaimer.tsx`, mounted only in `tool-frame.tsx` (web) and `mobile/app/_components/MobileShell.tsx` (APK) |
 | Master Formula Calculator (Dosage Form Lab) | `src/app/(site)/calculation-tools/(tools)/master-formula-calculator/` — `page.tsx` + pure `_scale.ts` (`%`/`q.s.` not scaled) |
 | **Shared page kit** (non-calculator pages) | `src/components/page-kit/` — `PageHero`/`Trail`, `PageSection`, `Figure`/`FigureRow`, `EmptyState`/`ErrorState`/`LoadingState`, `Eyebrow`, `Reveal` (2026-09-13; not yet used by a page) |
 | **Site-wide redesign tracker** | `.claude/redesign-tracker.md` — every page and calculator, batch status, chosen directions, measured faults F1–F19 |
@@ -223,7 +226,7 @@ Naming is inconsistent by design-drift: some directories are `kebab-case`, other
 | Subject shape | `src/lib/courses/types.ts` (`SubjectMeta`, `CourseUnit`) |
 | Per-subject metadata | `src/lib/courses/subjects/*.ts` — **only 4 of 14 are registered** |
 | Markdown loader (content.ts) | `src/lib/courses/content.ts` |
-| Server action: read a lesson file | `src/actions/lesson.ts` → `getLessonContent()` |
+| Course preview images (WebP) | `src/lib/courses/preview-image.ts` (`previewSrc`/`previewThumb`), generated by `scripts/optimize-images.mjs` |
 | Markdown → HTML | `src/utils/markdownToHtml.ts`, `src/lib/markdown.ts`, `src/utils/markdown.ts` |
 | Lesson prose | `content/<subject>/<unit>.md` (server-read only), `src/content/` |
 | **End-of-lesson block** (5 optional questions, Mark as read, next unit) | `src/components/course/LessonCheckpoint.tsx`, mounted in `src/components/course/UnitPageClient.tsx` |
@@ -432,7 +435,7 @@ Rebuilt 2026-09-20; replaced the flat Q&A. Schema is **not** applied automatical
 | --- | --- |
 | Drug search API (Mongo `pharmacopedia`, 3 collections as one set) | `src/app/api/search/route.ts` (limiter `drugSearchLimiter` in `src/lib/rateLimit.ts`) |
 | Encyclopedia `/encyclopedia` | `src/app/(site)/encyclopedia/page.tsx` (server: metadata, URL params, streamed figures) → `src/components/encyclopedia/` — `EncyclopediaClient.tsx` (always-present search bar + result ledger + URL state), `Monograph.tsx` (the **tabbed** drug card: masthead, at-a-glance, eight sections), `StructurePlate.tsx` (2D ⇄ 3D switch, lazy-loads the 3D), `Structure3D.tsx` (conformer from SMILES + the lab's `Viewer3D` — the **only** consumer of OpenChemLib/3Dmol outside `molecular-lab/`, §6 rule 18), `prose.tsx` (DrugBank text cleaner), `useDrugSearch.ts`, `EncyclopediaFigures.tsx` (server, daily-cached counts), `types.ts`, `encyclopedia.css` |
-| Autocomplete | `src/app/api/autocomplete/route.ts`, `src/components/AutocompleteSearch.tsx` |
+| Autocomplete | `src/components/AutocompleteSearch.tsx` (generic; callers use `/api/drugs/finder/suggest`, `/api/drugs/adverse-effects/suggest`) — `/api/autocomplete` removed 2026-11-30 (orphaned) |
 | Drug finder UI | `src/app/(site)/drug-finder/page.tsx` (self-contained — it does **not** use `DrugSearch`/`DrugCard`, which only `/clinical/encyclopedia` imports) |
 | Contact form → Resend | `src/app/api/contact/route.ts`, `src/app/contact/page.tsx`, `src/components/Home/ContactForm/` |
 | Blog (MDX) | `markdown/blog/*.mdx`, `src/components/SharedComponent/Blog/` |

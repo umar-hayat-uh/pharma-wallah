@@ -1,9 +1,17 @@
 import Link from "next/link";
 import Image from "next/image";
 import Wordmark from "./Wordmark";
-import { Icon } from "@iconify/react";
 import { headerData } from "../Header/Navigation/menuData";
-import { MapPin, Mail, ArrowUpRight } from "lucide-react";
+import { MapPin, Mail, ArrowUpRight, Instagram } from "lucide-react";
+
+/*
+ * prefetch={false} on every site-chrome link (2026-11-30, performance Phase 4).
+ * Since the pages became static, Next prefetches a visible link's WHOLE page
+ * payload plus its JavaScript, not the ~1 KB loading stub it fetched while
+ * every page was dynamic: measured 9 prefetches / 129 KB of RSC data on a phone
+ * opening /about-us, before anything was tapped. Desktop still prefetches on
+ * hover; a tap fetches the static page from the CDN.
+ */
 
 /*
  * Every href below was checked against src/app on 2026-09-13. Five of the seven
@@ -52,8 +60,11 @@ const contact = [
 ];
 
 // The one account that exists — also linked from the science-fair quiz.
+// Lucide's icon since 2026-11-30: @iconify/react was here for this one glyph,
+// and with a string icon name it fetched the SVG from api.iconify.design on
+// every page view, so the icon appeared late and cost a third-party request.
 const socials = [
-  { icon: "tabler:brand-instagram", href: "https://www.instagram.com/pharmawallah_com/", label: "PharmaWallah on Instagram" },
+  { Icon: Instagram, href: "https://www.instagram.com/pharmawallah_com/", label: "PharmaWallah on Instagram" },
 ];
 
 function Column({ title, children }: { title: string; children: React.ReactNode }) {
@@ -71,7 +82,7 @@ function Column({ title, children }: { title: string; children: React.ReactNode 
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <div role="listitem">
-      <Link
+      <Link prefetch={false}
         href={href}
         className="group inline-flex items-center gap-1 text-[15px] text-white/90 transition-colors duration-300 hover:text-white"
       >
@@ -111,7 +122,7 @@ const Footer = () => (
       {/* Lead row: the brand statement, and the one action worth offering here. */}
       <div className="flex flex-col gap-8 border-b border-white/20 py-14 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-xl">
-          <Link href="/" aria-label="PharmaWallah home" className="inline-flex rounded-2xl bg-white px-4 py-3">
+          <Link prefetch={false} href="/" aria-label="PharmaWallah home" className="inline-flex rounded-2xl bg-white px-4 py-3">
             <Image src="/images/logo/logo.svg" alt="PharmaWallah" width={180} height={48} className="h-10 w-auto" />
           </Link>
           <p className="mt-7 text-[1.65rem] font-bold leading-[1.12] tracking-[-0.03em] [text-wrap:balance] sm:text-4xl">
@@ -120,7 +131,7 @@ const Footer = () => (
           </p>
         </div>
 
-        <Link
+        <Link prefetch={false}
           href="/calculation-tools"
           className="group inline-flex min-h-[56px] w-full items-center justify-between gap-6 rounded-full bg-white pl-7 pr-2 font-semibold text-[#0b0c0e] shadow-lg shadow-black/10 transition-colors duration-500 hover:bg-[#0b0c0e] hover:text-white sm:w-auto"
         >
@@ -174,7 +185,7 @@ const Footer = () => (
           </Column>
 
           <div className="mt-8 flex items-center gap-2">
-            {socials.map(({ icon, href, label }) => (
+            {socials.map(({ Icon: SocialIcon, href, label }) => (
               <a
                 key={label}
                 href={href}
@@ -183,7 +194,7 @@ const Footer = () => (
                 aria-label={label}
                 className="grid h-10 w-10 place-items-center rounded-full border border-white/35 text-white/90 transition-colors duration-300 hover:border-white hover:bg-white hover:text-[#1C7BD9]"
               >
-                <Icon icon={icon} className="text-lg" />
+                <SocialIcon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
               </a>
             ))}
           </div>
@@ -202,7 +213,7 @@ const Footer = () => (
             ["Privacy", "/privacy"],
             ["Terms", "/terms"],
           ].map(([label, href]) => (
-            <Link
+            <Link prefetch={false}
               key={label}
               href={href}
               className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/90 transition-colors hover:text-white"

@@ -1282,6 +1282,10 @@
 .pw-idx.is-loading .pre {
   animation: pw-idx-failsafe-hide 0s 4s forwards;
 }
+/* Low-end device (isLiteDevice in useIndexMotion.ts): no leader at all. */
+.pw-idx.is-lite .pre {
+  display: none;
+}
 @keyframes pw-idx-failsafe-show {
   to {
     visibility: visible;

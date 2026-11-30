@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Minimize2, RefreshCw } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -221,27 +221,31 @@ export default function LogReductionCalculator() {
       {result && (
         <CalcSection title="Count comparison" description="Log scale, so both bars stay visible.">
           <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 8, left: 4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-                {/* Fixed 0.1 floor so a count of 1 still draws a bar on the log axis. */}
-                <YAxis
-                  scale="log"
-                  domain={[0.1, "auto"]}
-                  allowDataOverflow
-                  tick={{ fontSize: 11 }}
-                  width={72}
-                  tickFormatter={(value: number) => value.toLocaleString()}
-                />
-                <Tooltip
-                  formatter={(value) => [(value ?? 0).toLocaleString(), "Count"]}
-                  cursor={{ fill: "transparent" }}
-                  contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }}
-                />
-                <Bar dataKey="count" fill="#2563eb" minPointSize={5} radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 10, right: 8, left: 4, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                    {/* Fixed 0.1 floor so a count of 1 still draws a bar on the log axis. */}
+                    <YAxis
+                      scale="log"
+                      domain={[0.1, "auto"]}
+                      allowDataOverflow
+                      tick={{ fontSize: 11 }}
+                      width={72}
+                      tickFormatter={(value: number) => value.toLocaleString()}
+                    />
+                    <Tooltip
+                      formatter={(value) => [(value ?? 0).toLocaleString(), "Count"]}
+                      cursor={{ fill: "transparent" }}
+                      contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }}
+                    />
+                    <Bar dataKey="count" fill="#2563eb" minPointSize={5} radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

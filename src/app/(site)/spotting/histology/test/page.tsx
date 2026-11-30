@@ -50,8 +50,8 @@ const SLIDE_DATA = [
     title: "Lungs",
     category: "Respiratory System",
     images: [
-      { url: "/images/spotting/histology/lungs.jpg" },
-      { url: "/images/spotting/histology/lungs-high.jpg" },
+      { url: "/images/spotting/histology/lungs.webp" },
+      { url: "/images/spotting/histology/lungs-high.webp" },
     ],
     options: ["Lungs", "Kidney", "Liver", "Spleen"],
     correctOptionIndex: 0,
@@ -90,8 +90,8 @@ const SLIDE_DATA = [
     title: "Kidney",
     category: "Urinary System",
     images: [
-      { url: "/images/spotting/histology/kidney.jpg" },
-      { url: "/images/spotting/histology/kidney-high.jpg" },
+      { url: "/images/spotting/histology/kidney.webp" },
+      { url: "/images/spotting/histology/kidney-high.webp" },
     ],
     options: ["Kidney", "Liver", "Adrenal Gland", "Pancreas"],
     correctOptionIndex: 0,
@@ -110,8 +110,8 @@ const SLIDE_DATA = [
     title: "Small Intestine",
     category: "Digestive System",
     images: [
-      { url: "/images/spotting/histology/small-intestine.jpg" },
-      { url: "/images/spotting/histology/small-intestine-high.jpg" },
+      { url: "/images/spotting/histology/small-intestine.webp" },
+      { url: "/images/spotting/histology/small-intestine-high.webp" },
     ],
     options: ["Small Intestine", "Large Intestine", "Stomach", "Appendix"],
     correctOptionIndex: 0,
@@ -131,7 +131,7 @@ const SLIDE_DATA = [
     category: "Digestive System",
     images: [
       { url: "/images/spotting/histology/large-intestine.jpg" },
-      { url: "/images/spotting/histology/large-intestine-high.jpg" },
+      { url: "/images/spotting/histology/large-intestine-high.webp" },
     ],
     options: ["Large Intestine", "Small Intestine", "Rectum", "Appendix"],
     correctOptionIndex: 0,
@@ -150,7 +150,7 @@ const SLIDE_DATA = [
     title: "Appendix",
     category: "Lymphoid / GI",
     images: [
-      { url: "/images/spotting/histology/appendix.jpg" },
+      { url: "/images/spotting/histology/appendix.webp" },
       { url: "/images/spotting/histology/appendix-high.jpg" },
     ],
     options: ["Appendix", "Large Intestine", "Small Intestine", "Lymph Node"],
@@ -171,7 +171,7 @@ const SLIDE_DATA = [
     category: "Muscle Tissue",
     images: [
       { url: "/images/spotting/histology/smooth-muscle.jpg" },
-      { url: "/images/spotting/histology/smooth-muscle-high.jpg" },
+      { url: "/images/spotting/histology/smooth-muscle-high.webp" },
     ],
     options: ["Smooth Muscle", "Skeletal Muscle", "Cardiac Muscle", "Dense Connective Tissue"],
     correctOptionIndex: 0,
@@ -190,7 +190,7 @@ const SLIDE_DATA = [
     title: "Skeletal Muscle",
     category: "Muscle Tissue",
     images: [
-      { url: "/images/spotting/histology/skeletal-muscle.jpg" },
+      { url: "/images/spotting/histology/skeletal-muscle.webp" },
       { url: "/images/spotting/histology/skeletal-muscle-high.jpg" },
     ],
     options: ["Skeletal Muscle", "Smooth Muscle", "Cardiac Muscle", "Tendon"],
@@ -291,7 +291,7 @@ const SLIDE_DATA = [
     title: "Connective Tissue & ECM",
     category: "Connective Tissue",
     images: [
-      { url: "/images/spotting/histology/connect.jpg" },
+      { url: "/images/spotting/histology/connect.webp" },
       { url: "/images/spotting/histology/fubers.jpg" },
     ],
     options: ["Connective Tissue", "Epithelial Tissue", "Muscle Tissue", "Nervous Tissue"],
@@ -372,7 +372,7 @@ const SLIDE_DATA = [
     category: "Epithelial Tissue",
     images: [
       { url: "/images/spotting/histology/pseudostratified.jpg" },
-      { url: "/images/spotting/histology/pseudo.png" },
+      { url: "/images/spotting/histology/pseudo.webp" },
     ],
     options: ["Simple Squamous Epithelium", "Simple Cuboidal Epithelium", "Simple Columnar Epithelium", "Pseudostratified Columnar Epithelium"],
     correctOptionIndex: 3,
@@ -396,7 +396,7 @@ const SLIDE_DATA = [
     category: "Epithelial Tissue",
     images: [
       { url: "/images/spotting/histology/stratified-squamous-epithelium.jpg" },
-      { url: "/images/spotting/histology/stratified-squamous-high.jpg" },
+      { url: "/images/spotting/histology/stratified-squamous-high.webp" },
     ],
     options: ["Stratified Squamous Keratinised", "Stratified Squamous Non-keratinised", "Stratified Cuboidal", "Transitional Epithelium"],
     correctOptionIndex: 1,

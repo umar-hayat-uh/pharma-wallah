@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
+import { RATE_LIMIT_ANALYTICS } from "@/lib/rateLimit";
 
 /**
  * Single shared Redis client. @upstash/redis is REST-based (HTTP), so it's
@@ -20,7 +21,7 @@ export const validateCodeLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(20, "60 s"),
   prefix: "rl:validate-code",
-  analytics: true,
+  analytics: RATE_LIMIT_ANALYTICS,
 });
 
 // Question fetching — one game session shouldn't need more than a few calls
@@ -28,7 +29,7 @@ export const gameQuestionsLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(10, "60 s"),
   prefix: "rl:game-questions",
-  analytics: true,
+  analytics: RATE_LIMIT_ANALYTICS,
 });
 
 // Score submission — should happen once per attempt; a few retries allowed
@@ -37,7 +38,7 @@ export const submitScoreLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(8, "60 s"),
   prefix: "rl:submit-score",
-  analytics: true,
+  analytics: RATE_LIMIT_ANALYTICS,
 });
 
 // Registration — prevent form-spam
@@ -45,7 +46,7 @@ export const registerLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(5, "10 m"),
   prefix: "rl:register",
-  analytics: true,
+  analytics: RATE_LIMIT_ANALYTICS,
 });
 
 /** Extract a best-effort client IP from standard proxy headers (Vercel sets these). */

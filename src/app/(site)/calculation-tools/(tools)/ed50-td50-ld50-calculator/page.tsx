@@ -1,16 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  ComposedChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Scatter,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Activity, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -334,46 +325,50 @@ export default function ProbitAnalysisCalculator() {
           description="Observed probits against log dose, with the fitted regression line."
         >
           <div className="h-60 w-full sm:h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart margin={{ top: 8, right: 12, bottom: 26, left: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis
-                  dataKey="logDose"
-                  type="number"
-                  domain={["dataMin", "dataMax"]}
-                  fontSize={11}
-                  tickMargin={8}
-                  tickFormatter={(v: number) => v.toFixed(2)}
-                  label={{ value: "log₁₀ dose (mg/kg)", position: "insideBottom", offset: -16, fontSize: 11 }}
-                  allowDuplicatedCategory={false}
-                />
-                <YAxis
-                  dataKey="fittedProbit"
-                  fontSize={11}
-                  width={48}
-                  tickFormatter={(v: number) => v.toFixed(1)}
-                  label={{ value: "Probit", angle: -90, position: "insideLeft", fontSize: 11 }}
-                />
-                <Tooltip formatter={(v) => [Number(v).toFixed(3), "Probit"]} labelFormatter={(l) => `log dose = ${l}`} />
-                <Line
-                  data={probitChartData}
-                  type="monotone"
-                  dataKey="fittedProbit"
-                  stroke="#1C7BD9"
-                  strokeWidth={2.5}
-                  dot={false}
-                  isAnimationActive={false}
-                  name="Fitted line"
-                />
-                <Scatter
-                  data={result.scatterData.map((s) => ({ logDose: s.logDose, fittedProbit: s.observedProbit }))}
-                  dataKey="fittedProbit"
-                  fill="#0f172a"
-                  isAnimationActive={false}
-                  name="Observed"
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ ComposedChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Scatter }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart margin={{ top: 8, right: 12, bottom: 26, left: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="logDose"
+                      type="number"
+                      domain={["dataMin", "dataMax"]}
+                      fontSize={11}
+                      tickMargin={8}
+                      tickFormatter={(v: number) => v.toFixed(2)}
+                      label={{ value: "log₁₀ dose (mg/kg)", position: "insideBottom", offset: -16, fontSize: 11 }}
+                      allowDuplicatedCategory={false}
+                    />
+                    <YAxis
+                      dataKey="fittedProbit"
+                      fontSize={11}
+                      width={48}
+                      tickFormatter={(v: number) => v.toFixed(1)}
+                      label={{ value: "Probit", angle: -90, position: "insideLeft", fontSize: 11 }}
+                    />
+                    <Tooltip formatter={(v) => [Number(v).toFixed(3), "Probit"]} labelFormatter={(l) => `log dose = ${l}`} />
+                    <Line
+                      data={probitChartData}
+                      type="monotone"
+                      dataKey="fittedProbit"
+                      stroke="#1C7BD9"
+                      strokeWidth={2.5}
+                      dot={false}
+                      isAnimationActive={false}
+                      name="Fitted line"
+                    />
+                    <Scatter
+                      data={result.scatterData.map((s) => ({ logDose: s.logDose, fittedProbit: s.observedProbit }))}
+                      dataKey="fittedProbit"
+                      fill="#0f172a"
+                      isAnimationActive={false}
+                      name="Observed"
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState } from "react";
 import { FlaskConical, Layers, Target } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import {
   CalculatorShell,
   CalcSection,
@@ -575,36 +574,38 @@ export default function AccuracyRecoveryCalculatorPage() {
                     />
                   }
                 >
-                  <BarChart data={chart.data} margin={{ top: 16, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
-                    <XAxis
-                      dataKey="label"
-                      type="category"
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      interval="preserveStartEnd"
-                      label={{ value: "Trial number", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.yAxis.domain}
-                      ticks={chart.yAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={52}
-                      label={{ value: "% Recovery", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ fill: "rgba(28,123,217,0.06)" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
-                    <Bar dataKey="recovery" name="% Recovery" fill={CHART.primary} radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false} />
-                    <ReferenceLine y={100} stroke={CHART.line} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: "100%", position: "insideTopRight", fontSize: 11, fill: CHART.line }} />
-                    {range && (
-                      <ReferenceLine y={range.lower} stroke={CHART.accent} strokeDasharray="3 3" label={{ value: `${lower.trim()}%`, position: "insideBottomLeft", fontSize: 11, fill: CHART.accent }} />
-                    )}
-                    {range && (
-                      <ReferenceLine y={range.upper} stroke={CHART.accent} strokeDasharray="3 3" label={{ value: `${upper.trim()}%`, position: "insideTopLeft", fontSize: 11, fill: CHART.accent }} />
-                    )}
-                  </BarChart>
+                  {({ Bar, BarChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis }) => (
+                    <BarChart data={chart.data} margin={{ top: 16, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
+                      <XAxis
+                        dataKey="label"
+                        type="category"
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        interval="preserveStartEnd"
+                        label={{ value: "Trial number", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                      />
+                      <YAxis
+                        type="number"
+                        domain={chart.yAxis.domain}
+                        ticks={chart.yAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={52}
+                        label={{ value: "% Recovery", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ fill: "rgba(28,123,217,0.06)" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
+                      <Bar dataKey="recovery" name="% Recovery" fill={CHART.primary} radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false} />
+                      <ReferenceLine y={100} stroke={CHART.line} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: "100%", position: "insideTopRight", fontSize: 11, fill: CHART.line }} />
+                      {range && (
+                        <ReferenceLine y={range.lower} stroke={CHART.accent} strokeDasharray="3 3" label={{ value: `${lower.trim()}%`, position: "insideBottomLeft", fontSize: 11, fill: CHART.accent }} />
+                      )}
+                      {range && (
+                        <ReferenceLine y={range.upper} stroke={CHART.accent} strokeDasharray="3 3" label={{ value: `${upper.trim()}%`, position: "insideTopLeft", fontSize: 11, fill: CHART.accent }} />
+                      )}
+                    </BarChart>
+                  )}
                 </ChartPanel>
               </>
             )}

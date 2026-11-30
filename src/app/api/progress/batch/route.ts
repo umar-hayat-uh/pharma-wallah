@@ -3,7 +3,7 @@ import { createServerSupabaseClient, createServiceSupabaseClient } from "@/lib/s
 import { NextResponse } from "next/server";
 import { progressWriteLimiter, checkLimit } from "@/lib/rateLimit";
 import {
-  applyProgressEvent,
+  applyProgressEvents,
   invalidateProgressCache,
   ProgressEventValidationError,
   type ProgressEventPayload,
@@ -45,23 +45,13 @@ export async function POST(req: Request) {
 
   const supabase = await createServiceSupabaseClient();
 
-  // In order, not in parallel: every event first reads-or-creates the user's
-  // `progress` row, so two parallel events for a brand-new account (a unit
-  // visit and its activity row arrive together) could each insert one.
-  const results: PromiseSettledResult<void>[] = [];
-  for (let i = 0; i < events.length; i++) {
-    try {
-      await applyProgressEvent(supabase, user, events[i]);
-      results.push({ status: "fulfilled", value: undefined });
-    } catch (reason) {
-      results.push({ status: "rejected", reason });
-    }
-  }
+  // A fixed number of round trips per batch, not ~4 per event — see
+  // applyProgressEvents. One result per event: null, or why it failed.
+  const results = await applyProgressEvents(supabase, user, events);
 
   const errors: { index: number; message: string }[] = [];
-  results.forEach((r, i) => {
-    if (r.status === "rejected") {
-      const reason = r.reason;
+  results.forEach((reason, i) => {
+    if (reason !== null) {
       const message = reason instanceof ProgressEventValidationError ? reason.message : "write failed";
       errors.push({ index: i, message });
       console.error(`[progress batch] event ${i} failed`, reason);

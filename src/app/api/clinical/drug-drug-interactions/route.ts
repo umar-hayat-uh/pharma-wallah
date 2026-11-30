@@ -4,7 +4,18 @@ import DrugDrugInteractionModel from "@/lib/models/DrugDrugInteraction";
 import { DDISeverity, DrugDrugInteraction } from "@/types/drug-drug";
 
 import { serviceGate } from "@/lib/service-gate";
+import { publicCache, REFERENCE_DATA } from "@/lib/http-cache";
 export const dynamic = "force-dynamic";
+
+/*
+ * Every successful GET is CDN-cached (2026-11-30, performance phase 1): the
+ * interaction set is our own reference data, changed only by an import, and a
+ * GET answer depends only on its query string. The page asks for `stats` and
+ * `examples` on every visit (4 countDocuments + a find); now the CDN answers
+ * repeats. "Not found" for a pair is a real answer about this dataset, so it is
+ * cached too. The POST regimen check and every error stay uncached.
+ */
+const CACHED = { headers: publicCache(REFERENCE_DATA) };
 
 function createPairKey(a: string, b: string): string {
     const normA = (a || "").trim().toLowerCase();
@@ -37,7 +48,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({
                 success: true,
                 stats: { total, low, moderate, high },
-            });
+            }, CACHED);
         }
 
         // 2. Curated Sample Pairs
@@ -48,13 +59,13 @@ export async function GET(request: NextRequest) {
                 .select("drugA drugB severity -_id")
                 .lean();
 
-            return NextResponse.json({ success: true, examples });
+            return NextResponse.json({ success: true, examples }, CACHED);
         }
 
         // 3. Autocomplete Drug Names Search
         if (mode === "autocomplete") {
             if (!query) {
-                return NextResponse.json({ success: true, suggestions: [] });
+                return NextResponse.json({ success: true, suggestions: [] }, CACHED);
             }
 
             const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -70,7 +81,7 @@ export async function GET(request: NextRequest) {
             matchesB.forEach((m) => nameSet.add(m.drugB));
 
             const suggestions = Array.from(nameSet).slice(0, 8);
-            return NextResponse.json({ success: true, suggestions });
+            return NextResponse.json({ success: true, suggestions }, CACHED);
         }
 
         // 4. Single Pair Interaction Lookup (drugA + drugB)
@@ -81,7 +92,7 @@ export async function GET(request: NextRequest) {
                     found: false,
                     isSameDrug: true,
                     message: "Please select two different medications.",
-                });
+                }, CACHED);
             }
 
             const key = createPairKey(drugA, drugB);
@@ -95,7 +106,7 @@ export async function GET(request: NextRequest) {
                     drugB,
                     message:
                         "No interaction was found in the PharmaWallah Clinical interaction database. This database is not comprehensive: absence from it does not establish that no interaction exists.",
-                });
+                }, CACHED);
             }
 
             return NextResponse.json({
@@ -104,10 +115,10 @@ export async function GET(request: NextRequest) {
                 interaction: match,
                 drugA,
                 drugB,
-            });
+            }, CACHED);
         }
 
-        return NextResponse.json({ success: true, message: "DDI API Ready" });
+        return NextResponse.json({ success: true, message: "DDI API Ready" }, CACHED);
     } catch (error: any) {
         console.error("API error in drug-drug-interactions:", error);
         return NextResponse.json(

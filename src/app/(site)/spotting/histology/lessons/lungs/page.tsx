@@ -28,7 +28,7 @@ const THEORY = (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
             <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
                 <img
-                    src="/images/spotting/histology/lungs-high.jpg"
+                    src="/images/spotting/histology/lungs-high.webp"
                     alt="Low magnification overview of lung histology showing bronchi and alveoli"
                     className="w-full h-auto rounded-lg shadow-sm"
                 />
@@ -38,7 +38,7 @@ const THEORY = (
             </figure>
             <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
                 <img
-                    src="/images/spotting/histology/lungs.jpg"
+                    src="/images/spotting/histology/lungs.webp"
                     alt="High magnification of alveoli showing pneumocytes and blood-air barrier"
                     className="w-full h-auto rounded-lg shadow-sm"
                 />

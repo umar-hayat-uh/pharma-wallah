@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { ChevronRight, Download, Minus, Plus, Trash2 } from "lucide-react";
-import { ResponsiveContainer } from "recharts";
+import { WithRecharts, type Recharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -370,7 +370,12 @@ export function ChartPanel({
 }: {
   /** Usually text; a node lets a tool add a badge (e.g. "Best fit") beside it. */
   title: React.ReactNode;
-  children: React.ReactElement;
+  /**
+   * The chart. Pass a render function to keep recharts out of the tool's first
+   * load (src/components/calculators/lazy-recharts.tsx); an element still works
+   * for a tool that imports recharts itself.
+   */
+  children: React.ReactElement | ((R: Recharts) => React.ReactElement);
   footer?: React.ReactNode;
   className?: string;
   heightClass?: string;
@@ -381,9 +386,15 @@ export function ChartPanel({
       <div className={cn("w-full bg-gradient-to-b from-white to-green-50/30 px-1 pt-3 sm:px-3", heightClass)}>
         {/* initialDimension: without it Recharts 3 renders once at −1×−1 and logs a
             size warning before the container has been measured. */}
-        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 280 }}>
-          {children}
-        </ResponsiveContainer>
+        {/* The box above already has its final height, so the chart appearing
+            once recharts has loaded shifts nothing. */}
+        <WithRecharts>
+          {(R) => (
+            <R.ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 280 }}>
+              {typeof children === "function" ? children(R) : children}
+            </R.ResponsiveContainer>
+          )}
+        </WithRecharts>
       </div>
       {footer && <div className="border-t px-4 py-3 text-xs text-muted-foreground sm:px-5">{footer}</div>}
     </Card>

@@ -19,7 +19,6 @@ import {
 import { SemesterData } from "@/app/api/semester-data";
 import { semesterToSlug, subjectToSlug } from "@/lib/mcq-utils";
 import type { MCQBank } from "@/lib/mcq-utils";
-import jsPDF from "jspdf";
 import { useTracker } from "@/hooks/useTracker";
 
 import biochemBank from "@/app/api/mcq-data/pharmaceutical-biochemistry";
@@ -227,7 +226,10 @@ function getGrade(pct: number) {
 // ═══════════════════════════════════════════════════════════════════════════
 // PDF GENERATOR (unchanged logic — output document, not UI)
 // ═══════════════════════════════════════════════════════════════════════════
-function generatePDF(params: {
+// jsPDF is loaded on the click, not with the page (2026-11-30, performance
+// phase 1): a static import put it in the first load of every MCQ subject page
+// although only a student who finishes a quiz and asks for the report uses it.
+async function generatePDF(params: {
   subjectName: string;
   semesterName: string;
   unitName: string;
@@ -239,6 +241,7 @@ function generatePDF(params: {
 }) {
   const { subjectName, semesterName, unitName, stats, timeTaken, questions, answers, accentColor } = params;
 
+  const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const PW = 210;
   const PH = 297;
@@ -1000,18 +1003,26 @@ export default function MCQBankQuizPage({ params }: PageProps) {
     return { correct, wrong, skipped, pct, total: questions.length };
   }, [submitted, answers, questions]);
 
-  const handleDownloadPDF = () => {
-    if (!stats) return;
-    generatePDF({
-      subjectName: subData?.name ?? subjectSlug,
-      semesterName: semData?.semester ?? semesterSlug,
-      unitName: activeUnit ?? "All Units",
-      stats,
-      timeTaken,
-      questions,
-      answers,
-      accentColor,
-    });
+  const pdfBusy = useRef(false);
+  const handleDownloadPDF = async () => {
+    if (!stats || pdfBusy.current) return;
+    pdfBusy.current = true;
+    try {
+      await generatePDF({
+        subjectName: subData?.name ?? subjectSlug,
+        semesterName: semData?.semester ?? semesterSlug,
+        unitName: activeUnit ?? "All Units",
+        stats,
+        timeTaken,
+        questions,
+        answers,
+        accentColor,
+      });
+    } catch (err) {
+      console.error("PDF generation failed", err);
+    } finally {
+      pdfBusy.current = false;
+    }
   };
 
   const getUnitLabel = (u: string | null) => {

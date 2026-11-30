@@ -2,8 +2,6 @@
 
 import { useState, useRef, useCallback } from "react";
 import { Pill, Upload, X, Loader2, AlertCircle, Table, Download, ShieldAlert } from "lucide-react";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 
 interface DrugInfo {
     brandName: string;
@@ -143,6 +141,14 @@ export default function PrescriptionReaderPage() {
         document.body.appendChild(pdfContent);
 
         try {
+            // Both libraries are loaded on the click, not with the page
+            // (2026-11-30, performance phase 1): together they were in the
+            // first load of /prescription-reader for every visitor, though only
+            // a student who analyses a prescription and asks for the PDF uses them.
+            const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+                import("html2canvas"),
+                import("jspdf"),
+            ]);
             const canvas = await html2canvas(pdfContent, { scale: 2, backgroundColor: "#ffffff", logging: false });
             document.body.removeChild(pdfContent);
 
@@ -166,6 +172,9 @@ export default function PrescriptionReaderPage() {
 
             pdf.save(`prescription-report-${Date.now()}.pdf`);
         } catch (err) {
+            // Also covers the libraries failing to load (a dropped connection):
+            // don't leave the off-screen report element behind.
+            pdfContent.remove();
             console.error("PDF generation failed", err);
         }
     }, [drugs]);

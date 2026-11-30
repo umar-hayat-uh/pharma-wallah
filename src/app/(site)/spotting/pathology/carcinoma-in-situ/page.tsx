@@ -122,7 +122,7 @@ const DATA: {
   ],
   images: [
     "/images/spotting/pathology/carcinoma-in-situ-sample.JPG",
-    "/images/spotting/pathology/carcinoma-in-situ-high.jpg",
+    "/images/spotting/pathology/carcinoma-in-situ-high.webp",
   ],
   prev: { id: "fibroadenoma", title: "Fibroadenoma" },
   next: null,

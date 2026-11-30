@@ -120,8 +120,8 @@ const DATA: {
     "Individual cell keratinisation (dyskeratosis)",
   ],
   images: [
-    "/images/spotting/pathology/squamous-cell-carcinoma-sample.jpg",
-    "/images/spotting/pathology/squamous-cell-carcinoma.jpg",
+    "/images/spotting/pathology/squamous-cell-carcinoma-sample.webp",
+    "/images/spotting/pathology/squamous-cell-carcinoma.webp",
   ],
   prev: { id: "lipoma", title: "Lipoma" },
   next: { id: "hodgkin-lymphoma", title: "Hodgkin's Disease" },

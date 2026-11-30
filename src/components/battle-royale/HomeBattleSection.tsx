@@ -9,14 +9,23 @@
  * so the home page doesn't advertise a finished event forever.
  */
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { ArrowRight, Trophy } from "lucide-react";
 import { Podium } from "./Podium";
 import { BR_BASE } from "@/lib/battle-royale/constants";
 import { EVENT_TZ } from "@/lib/battle-royale/format";
-import { readLeaderboard } from "@/lib/battle-royale/leaderboard";
+import { readLeaderboardForHome } from "@/lib/battle-royale/leaderboard";
 import { getPublicSettings } from "@/lib/battle-royale/server";
 
 const RETIRE_DAYS = 14;
+
+/*
+ * The home page is prerendered and regenerated at most every 5 minutes
+ * (src/app/page.tsx, `revalidate`) since 2026-11-30. The board is read straight
+ * from Postgres (readLeaderboardForHome — the usual reader goes through Upstash,
+ * whose no-store fetch would turn the page dynamic) and cached here for 30 s.
+ */
+const readHomeBoard = unstable_cache(() => readLeaderboardForHome(20), ["br-home-board-v1"], { revalidate: 30 });
 
 function retired(eventDate: string | null): boolean {
   if (!eventDate) return false;
@@ -29,7 +38,7 @@ export async function HomeBattleSection() {
   try {
     settings = await getPublicSettings();
     if (!settings || retired(settings.eventDate)) return null;
-    board = await readLeaderboard(20, null);
+    board = await readHomeBoard();
   } catch (err) {
     console.error("[battle-royale] home section unavailable", err);
     return null;

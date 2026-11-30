@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicCache, SLOW_UPSTREAM } from "@/lib/http-cache";
 import { suggestDrugNames } from "@/lib/api/rxnorm";
 
 /**
@@ -15,7 +16,13 @@ export async function GET(req: NextRequest) {
 
     try {
         const suggestions = await suggestDrugNames(q);
-        return NextResponse.json({ suggestions });
+        // CDN-cached for a day when there is something to show (2026-11-30).
+        // An empty list is not cached: the RxNorm client turns some upstream
+        // failures into an empty list, and that must not be kept.
+        return NextResponse.json(
+            { suggestions },
+            suggestions.length > 0 ? { headers: publicCache(SLOW_UPSTREAM) } : undefined
+        );
     } catch (err) {
         console.error("RxNorm suggest failed:", err);
         return NextResponse.json({ suggestions: [] });

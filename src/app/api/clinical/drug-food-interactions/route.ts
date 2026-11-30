@@ -4,7 +4,17 @@ import DrugFoodInteractionModel from "@/lib/models/DrugFoodInteraction";
 import { processDrugInteractions, categorizeInteraction } from "@/lib/drug-food-interactions";
 
 import { serviceGate } from "@/lib/service-gate";
+import { publicCache, REFERENCE_DATA } from "@/lib/http-cache";
 export const dynamic = "force-dynamic";
+
+/*
+ * Every successful GET is CDN-cached (2026-11-30, performance phase 1): the
+ * drug–food set is our own reference data, changed only by an import, and the
+ * answer depends only on the query string (including the unanchored regex
+ * searches, which scan the collection — the CDN now absorbs repeats). The 404
+ * for an unknown drug and every error stay uncached.
+ */
+const CACHED = { headers: publicCache(REFERENCE_DATA) };
 
 export async function GET(request: NextRequest) {
     const off = serviceGate("mongo");
@@ -29,13 +39,13 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({
                 success: true,
                 examples: examples.map((e) => e.name),
-            });
+            }, CACHED);
         }
 
         // 2. Autocomplete suggestions for Drug Search Input
         if (mode === "autocomplete") {
             if (!query) {
-                return NextResponse.json({ success: true, suggestions: [] });
+                return NextResponse.json({ success: true, suggestions: [] }, CACHED);
             }
 
             const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -53,7 +63,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({
                 success: true,
                 suggestions: results.map((r) => r.name),
-            });
+            }, CACHED);
         }
 
         // 3. Exact Drug Detail Lookup
@@ -86,7 +96,7 @@ export async function GET(request: NextRequest) {
                     availableCategories,
                     totalInteractions: drugDoc.food_interactions.length,
                 },
-            });
+            }, CACHED);
         }
 
         // 4. Food / Substance Search Mode
@@ -118,7 +128,7 @@ export async function GET(request: NextRequest) {
                 query,
                 count: results.length,
                 results,
-            });
+            }, CACHED);
         }
 
         // 5. Default Drug Name Search Query
@@ -141,10 +151,10 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({
                 success: true,
                 results: drugs,
-            });
+            }, CACHED);
         }
 
-        return NextResponse.json({ success: true, message: "Ready" });
+        return NextResponse.json({ success: true, message: "Ready" }, CACHED);
     } catch (error: any) {
         console.error("API error in drug-food-interactions:", error);
         return NextResponse.json(

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LineChart as LineChartIcon } from "lucide-react";
-import { CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -402,43 +401,45 @@ export default function CalibrationCurveCalculatorPage() {
                 </div>
               }
             >
-              <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                <XAxis
-                  type="number"
-                  dataKey="x"
-                  domain={chart.xAxis.domain}
-                  ticks={chart.xAxis.ticks}
-                  tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                  tick={AXIS_TICK}
-                  stroke={CHART.axis}
-                  label={{ value: `Concentration (${unit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                />
-                <YAxis
-                  type="number"
-                  dataKey="y"
-                  domain={chart.yAxis.domain}
-                  ticks={chart.yAxis.ticks}
-                  tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
-                  tick={AXIS_TICK}
-                  stroke={CHART.axis}
-                  width={52}
-                  label={{ value: "Absorbance (AU)", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                />
-                <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
-                <Scatter
-                  name="Regression line"
-                  data={chart.line}
-                  line={{ stroke: CHART.line, strokeWidth: 2 }}
-                  shape={() => <g />}
-                  legendType="none"
-                  isAnimationActive={false}
-                />
-                <Scatter name="Standards" data={points!.map((p) => ({ ...p, series: "Standard" }))} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
-                {chart.unknownPoint && (
-                  <Scatter name="Unknown" data={[{ ...chart.unknownPoint, series: "Unknown sample" }]} fill={CHART.accent} shape="diamond" isAnimationActive={false} />
-                )}
-              </ScatterChart>
+              {({ CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis }) => (
+                <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                  <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                  <XAxis
+                    type="number"
+                    dataKey="x"
+                    domain={chart.xAxis.domain}
+                    ticks={chart.xAxis.ticks}
+                    tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                    tick={AXIS_TICK}
+                    stroke={CHART.axis}
+                    label={{ value: `Concentration (${unit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                  />
+                  <YAxis
+                    type="number"
+                    dataKey="y"
+                    domain={chart.yAxis.domain}
+                    ticks={chart.yAxis.ticks}
+                    tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
+                    tick={AXIS_TICK}
+                    stroke={CHART.axis}
+                    width={52}
+                    label={{ value: "Absorbance (AU)", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                  />
+                  <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
+                  <Scatter
+                    name="Regression line"
+                    data={chart.line}
+                    line={{ stroke: CHART.line, strokeWidth: 2 }}
+                    shape={() => <g />}
+                    legendType="none"
+                    isAnimationActive={false}
+                  />
+                  <Scatter name="Standards" data={points!.map((p) => ({ ...p, series: "Standard" }))} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
+                  {chart.unknownPoint && (
+                    <Scatter name="Unknown" data={[{ ...chart.unknownPoint, series: "Unknown sample" }]} fill={CHART.accent} shape="diamond" isAnimationActive={false} />
+                  )}
+                </ScatterChart>
+              )}
             </ChartPanel>
 
             <div className="rounded-2xl border bg-card p-4 sm:p-5">

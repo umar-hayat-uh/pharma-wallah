@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Droplets } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -305,25 +297,29 @@ export default function DryingRateCalculator() {
           description="Water taken off per unit area as the moisture content falls from X₁ to X₂, on the original page's linear assumption."
         >
           <div className="h-56 w-full sm:h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis
-                  dataKey="moisture"
-                  fontSize={11}
-                  tickMargin={8}
-                  reversed
-                  tickFormatter={(v: number) => v.toFixed(2)}
-                  label={{ value: "Moisture content (kg/kg)", position: "insideBottom", offset: -14, fontSize: 11 }}
-                />
-                <YAxis fontSize={11} width={52} tickFormatter={(v: number) => v.toFixed(2)} />
-                <Tooltip
-                  formatter={(v) => [`${Number(v).toFixed(3)} kg/m²·h`, "Rate"]}
-                  labelFormatter={(l) => `X = ${Number(l).toFixed(3)} kg/kg`}
-                />
-                <Line type="monotone" dataKey="rate" stroke="#21B67A" strokeWidth={2.5} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="moisture"
+                      fontSize={11}
+                      tickMargin={8}
+                      reversed
+                      tickFormatter={(v: number) => v.toFixed(2)}
+                      label={{ value: "Moisture content (kg/kg)", position: "insideBottom", offset: -14, fontSize: 11 }}
+                    />
+                    <YAxis fontSize={11} width={52} tickFormatter={(v: number) => v.toFixed(2)} />
+                    <Tooltip
+                      formatter={(v) => [`${Number(v).toFixed(3)} kg/m²·h`, "Rate"]}
+                      labelFormatter={(l) => `X = ${Number(l).toFixed(3)} kg/kg`}
+                    />
+                    <Line type="monotone" dataKey="rate" stroke="#21B67A" strokeWidth={2.5} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

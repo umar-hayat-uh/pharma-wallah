@@ -4,6 +4,7 @@ import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { BookOpen, Clock, ChevronRight, GraduationCap, Zap, Play, Layers, Sparkles, Trophy } from "lucide-react";
 import { SUBJECTS, getSubject } from "@/lib/courses/registry";
+import { previewThumb, PREVIEW_THUMB_WIDTH } from "@/lib/courses/preview-image";
 import { AdSlot } from "@/components/calculators/AdSlot";
 import type { Metadata } from "next";
 
@@ -109,12 +110,18 @@ export default function SubjectPage({ params }: { params: Params }) {
 
                 <div>
                   {/* Thumbnail Image */}
+                  {/* An 800 px WebP thumbnail: the originals are 3–6 MB each,
+                      and this grid used to pull ~31 MB to draw 144 px-tall
+                      cards (src/lib/courses/preview-image.ts). */}
                   {unit.previewImage && (
                     <img
-                      src={unit.previewImage}
+                      src={previewThumb(unit.previewImage)}
                       alt={unit.title}
+                      width={PREVIEW_THUMB_WIDTH}
+                      height={Math.round(PREVIEW_THUMB_WIDTH * 0.5625)}
                       className="w-full h-36 object-cover rounded-2xl border border-gray-100 mb-4 shadow-sm"
                       loading="lazy"
+                      decoding="async"
                     />
                   )}
 

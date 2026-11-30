@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { GitMerge } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -343,35 +335,39 @@ export default function AntagonismSimulator() {
           description="Effect against log agonist concentration, expressed relative to Kd(A). The dashed line is the same agonist with no antagonist present."
         >
           <div className="h-60 w-full sm:h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={curveData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis
-                  dataKey="logConc"
-                  fontSize={11}
-                  tickMargin={8}
-                  tickFormatter={(v: number) => v.toFixed(0)}
-                  label={{ value: "log [A] / Kd(A)", position: "insideBottom", offset: -14, fontSize: 11 }}
-                />
-                <YAxis fontSize={11} width={48} tickFormatter={(v: number) => v.toFixed(0)} />
-                <Tooltip
-                  formatter={(v, name) => [
-                    `${Number(v).toFixed(1)} %`,
-                    name === "response" ? "With antagonist" : "Agonist alone",
-                  ]}
-                  labelFormatter={(l) => `log [A]/Kd = ${l}`}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="noAntagonist"
-                  stroke="#94a3b8"
-                  strokeWidth={2}
-                  strokeDasharray="5 4"
-                  dot={false}
-                />
-                <Line type="monotone" dataKey="response" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={curveData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="logConc"
+                      fontSize={11}
+                      tickMargin={8}
+                      tickFormatter={(v: number) => v.toFixed(0)}
+                      label={{ value: "log [A] / Kd(A)", position: "insideBottom", offset: -14, fontSize: 11 }}
+                    />
+                    <YAxis fontSize={11} width={48} tickFormatter={(v: number) => v.toFixed(0)} />
+                    <Tooltip
+                      formatter={(v, name) => [
+                        `${Number(v).toFixed(1)} %`,
+                        name === "response" ? "With antagonist" : "Agonist alone",
+                      ]}
+                      labelFormatter={(l) => `log [A]/Kd = ${l}`}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="noAntagonist"
+                      stroke="#94a3b8"
+                      strokeWidth={2}
+                      strokeDasharray="5 4"
+                      dot={false}
+                    />
+                    <Line type="monotone" dataKey="response" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

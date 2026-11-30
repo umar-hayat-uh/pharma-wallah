@@ -425,6 +425,43 @@ against the real Supabase project or with a real Resend send.
 
 ---
 
+## Phase 4.4 — Performance & hosting cost (audit 2026-11-30) 🔵
+
+Read-only audit first, then phases approved one at a time by the owner. Context: on 2026-11-30 the live site
+answered `503 usage_exceeded` from Netlify on every URL, and the build showed **0 prerendered pages** (every page
+view is a function run, because the root layout reads `headers()`/`cookies()`).
+
+### Phase 1 — quick wins ✅ (2026-11-30, branch `performance/phase-1-optimization`, not deployed)
+- ✅ Middleware matcher narrowed: pages + `/api/progress`, `/api/reviews` only; no `public/` file, no other API (MEMORY 259)
+- ✅ Consent region from `request.geo.country` (works on Netlify) (MEMORY 260)
+- ✅ Vercel Analytics / Speed Insights removed; AdSense loader `lazyOnload` (meta tag keeps verification)
+- ✅ Clinical navbar/footer split out of every page's first load (`next/dynamic` in `AppShell`); framer-motion left the shared layout JS
+- ✅ Footer Instagram icon: Iconify (runtime fetch) → lucide
+- ✅ Gemini routes: per-IP limits, input checks, deadlines, quota → "busy" (MEMORY 262)
+- ✅ CDN caching on public GET APIs: AMR, drug–drug, drug–food, drug finder, adverse effects, PubMed, MedlinePlus, ClinicalTrials (MEMORY 261)
+- ✅ openFDA: 6 s per attempt, one retry for 5xx/network only
+- ✅ Drug–drug autocomplete debounced (250 ms) with stale-request abort
+- ✅ jsPDF / html2canvas loaded on click (MCQ bank, prescription reader)
+- ✅ `sharp`, `@types/lodash` → devDependencies (lockfile updated, versions unchanged)
+- ⬜ Verify on a deploy: `Cache-Status` / `Netlify-CDN-Cache-Control` on a cached API, the consent banner from an EEA IP, rate limits with Upstash
+
+### Phases 2–6 🟡 (2026-11-30, session `pharma-wallah-b1`, same branch, **not committed, not deployed**) — `docs/performance/PHASES_2-6.md`
+- ✅ F13 Static pages: 0 → 307 prerendered HTML; generated per-route metadata layouts (test-guarded), consent by
+  cookie in the browser, clinical `/` by rewrite; SEO head identical on 319 URLs × 2 hosts (MEMORY 264–266)
+- ✅ F10 Course previews + spotting slides to WebP at display size (MEMORY 270)
+- ✅ F12 29 unused dependencies + 49 dead files removed; node_modules synced to the lockfile (MEMORY 268–269)
+- ✅ F15 Progress batch: bulk writes, same per-event contract (equivalence-tested)
+- ✅ F17 recharts lazy on every calculator (chart tools' median first load 289 → 176 kB) (MEMORY 271)
+- ✅ Home preloader: low-end / Save-Data devices get the reduced-motion page at first paint (low-end LCP 6.4 → 1.8 s, lab)
+- ✅ AMR: one `view=dashboard` request (9 → 3 on load, 8 → 1 per page change); `q` sanitised
+- ✅ Comments: one query, validation, shared limiter, fetched on approach; limiter analytics opt-in (MEMORY 272)
+- ⬜ Verify on a deploy: `○` pages served by the CDN without a function run; EEA consent banner; AMR + comments with keys
+- ⬜ F14 AMR SQL aggregation (owner-run migration; also check the 1,000-row PostgREST cap)
+- ⬜ F6 Supabase client loaded only when an auth cookie exists (~58 KB gz on every page) — not attempted
+- ⬜ F16 Lesson markdown rendered on the server — not attempted (lessons are already SSG; it would cut client JS)
+- ⬜ Mongo index `comments {unitId:1, createdAt:-1}`; delete unreferenced preview originals (177 MB) — owner
+- ⬜ Next 15 upgrade (all 30 `pnpm audit` advisories are in next 14.2.35) — owner, major version
+
 ## Phase 4.5 — Android app ✅ (distribution in-repo; Play Store not started)
 
 ### Offline calculators APK (Capacitor)

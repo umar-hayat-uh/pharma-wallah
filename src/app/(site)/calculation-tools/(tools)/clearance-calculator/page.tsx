@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Activity, Filter, Gauge, RefreshCw } from "lucide-react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -355,25 +355,29 @@ export default function ClearanceCalculator() {
                     description="A teaching sketch of which organs usually dominate at this clearance — not calculated from your inputs."
                 >
                     <div className="h-56">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={result.chartData}
-                                    dataKey="value"
-                                    nameKey="name"
-                                    cx="50%"
-                                    cy="50%"
-                                    outerRadius={70}
-                                    label
-                                    isAnimationActive={false}
-                                >
-                                    {result.chartData.map((entry, idx) => (
-                                        <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip />
-                            </PieChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ Cell, Pie, PieChart, ResponsiveContainer, Tooltip }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={result.chartData}
+                                        dataKey="value"
+                                        nameKey="name"
+                                        cx="50%"
+                                        cy="50%"
+                                        outerRadius={70}
+                                        label
+                                        isAnimationActive={false}
+                                    >
+                                        {result.chartData.map((entry, idx) => (
+                                            <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip />
+                                </PieChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                     <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
                         {result.chartData.map((entry, idx) => (

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { RefreshCw, Target } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -225,34 +225,38 @@ export default function EmaxModelCalculator() {
                     description={`Effect against concentration from 0 to ${tick(result.maxLinear)} nM. The red line marks EC₅₀, the grey line 50% effect.`}
                 >
                     <div className="-ml-2 h-64 sm:h-72">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={result.linear} margin={{ top: 16, right: 16, left: 4, bottom: 16 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis
-                                    dataKey="conc"
-                                    type="number"
-                                    domain={[0, result.maxLinear]}
-                                    tickFormatter={tick}
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "Concentration (nM)", position: "insideBottom", offset: -8, fontSize: 11 }}
-                                />
-                                <YAxis
-                                    domain={[0, 100]}
-                                    tick={{ fontSize: 11 }}
-                                    width={44}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "Effect (%)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
-                                />
-                                <Tooltip
-                                    formatter={(v) => [`${Number(v).toFixed(1)}%`, "Effect"]}
-                                    labelFormatter={(l) => `${tick(Number(l))} nM`}
-                                />
-                                <Line type="monotone" dataKey="effect" stroke="#1C7BD9" strokeWidth={2} dot={false} isAnimationActive={false} />
-                                <ReferenceLine x={result.EC50} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "EC₅₀", position: "top", fontSize: 11, fill: "#ef4444" }} />
-                                <ReferenceLine y={50} stroke="#64748b" strokeDasharray="3 3" label={{ value: "50%", position: "insideTopRight", fontSize: 11, fill: "#64748b" }} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={result.linear} margin={{ top: 16, right: 16, left: 4, bottom: 16 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis
+                                        dataKey="conc"
+                                        type="number"
+                                        domain={[0, result.maxLinear]}
+                                        tickFormatter={tick}
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "Concentration (nM)", position: "insideBottom", offset: -8, fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        domain={[0, 100]}
+                                        tick={{ fontSize: 11 }}
+                                        width={44}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "Effect (%)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
+                                    />
+                                    <Tooltip
+                                        formatter={(v) => [`${Number(v).toFixed(1)}%`, "Effect"]}
+                                        labelFormatter={(l) => `${tick(Number(l))} nM`}
+                                    />
+                                    <Line type="monotone" dataKey="effect" stroke="#1C7BD9" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                    <ReferenceLine x={result.EC50} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "EC₅₀", position: "top", fontSize: 11, fill: "#ef4444" }} />
+                                    <ReferenceLine y={50} stroke="#64748b" strokeDasharray="3 3" label={{ value: "50%", position: "insideTopRight", fontSize: 11, fill: "#64748b" }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                 </CalcSection>
             )}
@@ -263,34 +267,38 @@ export default function EmaxModelCalculator() {
                     description="The same model on a log₁₀ axis, from EC₅₀ ÷ 100 to EC₅₀ × 100 — the classic sigmoid shape."
                 >
                     <div className="-ml-2 h-64 sm:h-72">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={result.logData} margin={{ top: 16, right: 16, left: 4, bottom: 16 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis
-                                    dataKey="logConc"
-                                    type="number"
-                                    domain={[result.minLog, result.maxLog]}
-                                    tickFormatter={(v: number) => v.toFixed(1)}
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "log₁₀ concentration (nM)", position: "insideBottom", offset: -8, fontSize: 11 }}
-                                />
-                                <YAxis
-                                    domain={[0, 100]}
-                                    tick={{ fontSize: 11 }}
-                                    width={44}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "Effect (%)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
-                                />
-                                <Tooltip
-                                    formatter={(v) => [`${Number(v).toFixed(1)}%`, "Effect"]}
-                                    labelFormatter={(l) => `log C = ${Number(l).toFixed(2)}`}
-                                />
-                                <Line type="monotone" dataKey="effect" stroke="#10b981" strokeWidth={2} dot={false} isAnimationActive={false} />
-                                <ReferenceLine x={Math.log10(result.EC50)} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "EC₅₀", position: "top", fontSize: 11, fill: "#ef4444" }} />
-                                <ReferenceLine y={50} stroke="#64748b" strokeDasharray="3 3" label={{ value: "50%", position: "insideTopLeft", fontSize: 11, fill: "#64748b" }} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={result.logData} margin={{ top: 16, right: 16, left: 4, bottom: 16 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis
+                                        dataKey="logConc"
+                                        type="number"
+                                        domain={[result.minLog, result.maxLog]}
+                                        tickFormatter={(v: number) => v.toFixed(1)}
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "log₁₀ concentration (nM)", position: "insideBottom", offset: -8, fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        domain={[0, 100]}
+                                        tick={{ fontSize: 11 }}
+                                        width={44}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "Effect (%)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
+                                    />
+                                    <Tooltip
+                                        formatter={(v) => [`${Number(v).toFixed(1)}%`, "Effect"]}
+                                        labelFormatter={(l) => `log C = ${Number(l).toFixed(2)}`}
+                                    />
+                                    <Line type="monotone" dataKey="effect" stroke="#10b981" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                    <ReferenceLine x={Math.log10(result.EC50)} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "EC₅₀", position: "top", fontSize: 11, fill: "#ef4444" }} />
+                                    <ReferenceLine y={50} stroke="#64748b" strokeDasharray="3 3" label={{ value: "50%", position: "insideTopLeft", fontSize: 11, fill: "#64748b" }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                 </CalcSection>
             )}

@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Waves } from "lucide-react";
-import { CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import {
   CalculatorShell,
   CalcSection,
@@ -632,33 +631,35 @@ export default function DialysisDiffusionCalculatorPage() {
                     </div>
                   }
                 >
-                  <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: axisLabel(axis), position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      dataKey="y"
-                      domain={chart.yAxis.domain}
-                      ticks={chart.yAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={56}
-                      label={{ value: "ln(1 − B)", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
-                    <Scatter name="Fitted line" data={chart.line} line={{ stroke: CHART.line, strokeWidth: 2 }} shape={() => <g />} legendType="none" isAnimationActive={false} />
-                    <Scatter name="ln(1 − B)" data={chart.points} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
-                  </ScatterChart>
+                  {({ CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis }) => (
+                    <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="x"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: axisLabel(axis), position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                      />
+                      <YAxis
+                        type="number"
+                        dataKey="y"
+                        domain={chart.yAxis.domain}
+                        ticks={chart.yAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={56}
+                        label={{ value: "ln(1 − B)", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
+                      <Scatter name="Fitted line" data={chart.line} line={{ stroke: CHART.line, strokeWidth: 2 }} shape={() => <g />} legendType="none" isAnimationActive={false} />
+                      <Scatter name="ln(1 − B)" data={chart.points} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
+                    </ScatterChart>
+                  )}
                 </ChartPanel>
 
                 {rate && (

@@ -141,3 +141,9 @@ after ~8s. **No tests exist**, and AI grading is non-deterministic — describe 
 ## Update Project Knowledge
 Update the per-category lesson counts in `.claude/ROADMAP.md` Phase 2 §Spotting labs when you add
 lessons, and `CLAUDE.md` §7 if the balance between categories changes materially.
+
+## Images (2026-11-30)
+Slides are not resized at runtime (`images.unoptimized`). After adding a slide over 300 KB or 1600 px wide, run
+`node scripts/optimize-images.mjs` and reference the generated `.webp` (≤1600 px, q82) in the lesson, not the
+original. `node --test scripts/preview-images.test.mts` fails if a referenced slide is missing. A new lesson page
+also needs `node scripts/generate-route-metadata.mjs` (its metadata layout).

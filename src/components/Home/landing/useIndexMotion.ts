@@ -37,6 +37,42 @@ const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : use
 /** The countdown leader is a first-impression device; it plays once per tab session. */
 const SEEN_KEY = "pw-idx-preloader-seen";
 
+/*
+ * Low-end phones and data-saver connections get the reduced-motion page
+ * (2026-11-30, performance Phase 2). With full motion the hero is hidden until
+ * hydration, then a ~1.75 s leader and a ~1.25 s entrance play — on a slow
+ * Android that put the headline (the page's LCP) at 4–5 s, or at the 4 s CSS
+ * failsafe. The same test runs twice: inline before first paint
+ * (LITE_DEVICE_SCRIPT, so the hero is visible straight away) and here, so a
+ * client-side navigation to "/" behaves the same way.
+ *
+ * `deviceMemory` is Chromium-only and coarse (0.25…8 GB); ≤ 4 GB covers the
+ * budget Android phones most of our students use. Safari reports none of
+ * these, so it always gets the full page.
+ */
+function liteTest(): boolean {
+  const n = navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+    deviceMemory?: number;
+  };
+  const c = n.connection || {};
+  const m = n.deviceMemory;
+  return !!(c.saveData || /2g|3g/.test(c.effectiveType || "") || (m && m <= 4));
+}
+
+export function isLiteDevice(): boolean {
+  try {
+    return liteTest();
+  } catch {
+    return false;
+  }
+}
+
+/** Inline, as the first child of `.pw-idx`: marks the page lite before it paints. */
+export const LITE_DEVICE_SCRIPT =
+  "(function(){try{if((" + liteTest.toString() + ")()){var r=document.currentScript.parentNode;" +
+  "r.classList.add('is-lite');r.classList.remove('is-loading')}}catch(e){}})()";
+
 type Q = <T extends Element = HTMLElement>(sel: string) => T | null;
 type QA = <T extends Element = HTMLElement>(sel: string) => T[];
 
@@ -56,6 +92,8 @@ export function useIndexMotion(root: RefObject<HTMLDivElement>) {
     const qa: QA = (sel) => Array.from(el.querySelectorAll(sel));
 
     const mm = gsap.matchMedia(el);
+    const lite = isLiteDevice();
+    if (lite) el.classList.add("is-lite");
 
     mm.add(
       {
@@ -63,7 +101,7 @@ export function useIndexMotion(root: RefObject<HTMLDivElement>) {
         motion: "(prefers-reduced-motion: no-preference)",
       },
       (context) => {
-        const reduce = Boolean(context.conditions?.reduce);
+        const reduce = Boolean(context.conditions?.reduce) || lite;
         const finePointer = window.matchMedia("(pointer: fine)").matches;
         const cleanups: Array<() => void> = [];
 

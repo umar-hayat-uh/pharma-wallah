@@ -110,7 +110,7 @@ Check this table before writing anything. Most of the brief is already built.
 | "Never NaN" result | `Checked<T>` (`ok` / `fail`) from `lab-analysis/math` | Return an explanation, never `NaN`/`Infinity`. |
 | Formula + variable definitions | `FormulaNote` + `Formula` | Content stays in the DOM when collapsed, so crawlers still read it. |
 | "How it works" / "Learn more" | `CalcAbout`, `CalcList`, `CalcFaq` | `CalcAbout` + `AdSlot` go in `CalculatorShell`'s `aside`. |
-| Educational-purposes disclaimer | **Already mounted** by `(tools)/layout.tsx` and the APK shell | Adding `CalcDisclaimer` to a page renders it twice. |
+| Educational-purposes disclaimer | **Already mounted** by `tool-frame.tsx` and the APK shell | Adding `CalcDisclaimer` to a page renders it twice. |
 | Cross-tool hand-off | `calculatorHref(slug, params)` + `readQuery()` | |
 
 #### Gaps — you build these yourself

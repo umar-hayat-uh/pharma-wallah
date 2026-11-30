@@ -2,16 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Clock, RefreshCw } from "lucide-react";
-import {
-    CartesianGrid,
-    Line,
-    LineChart,
-    ReferenceLine,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -337,53 +328,57 @@ export default function DrugHalfLifeCalculator() {
                     description={`Amount of drug in the body (mg) over ${result.chartDoses} dose${result.chartDoses === 1 ? "" : "s"}, treating each dose as an IV bolus. Dashed lines: steady-state peak and trough.`}
                 >
                     <div className="-ml-2 h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={result.chartData} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis
-                                    dataKey="time"
-                                    type="number"
-                                    domain={[0, "dataMax"]}
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
-                                />
-                                <YAxis
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    width={48}
-                                    domain={[0, "auto"]}
-                                    tickFormatter={(value) => formatSig(Number(value), 3)}
-                                    label={{ value: "Amount (mg)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
-                                />
-                                <Tooltip
-                                    formatter={(value) => [`${formatSig(Number(value), 3)} mg`, "In the body"]}
-                                    labelFormatter={(label) => `${label} h`}
-                                />
-                                <ReferenceLine
-                                    y={result.peak}
-                                    ifOverflow="extendDomain"
-                                    stroke="#DC2626"
-                                    strokeDasharray="5 5"
-                                    label={{ value: "SS peak", position: "insideTopRight", fontSize: 10, fill: "#DC2626" }}
-                                />
-                                <ReferenceLine
-                                    y={result.trough}
-                                    ifOverflow="extendDomain"
-                                    stroke="#D97706"
-                                    strokeDasharray="5 5"
-                                    label={{ value: "SS trough", position: "insideBottomRight", fontSize: 10, fill: "#B45309" }}
-                                />
-                                <Line
-                                    type="linear"
-                                    dataKey="amount"
-                                    stroke="#059669"
-                                    strokeWidth={2}
-                                    dot={false}
-                                    isAnimationActive={false}
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={result.chartData} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis
+                                        dataKey="time"
+                                        type="number"
+                                        domain={[0, "dataMax"]}
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        width={48}
+                                        domain={[0, "auto"]}
+                                        tickFormatter={(value) => formatSig(Number(value), 3)}
+                                        label={{ value: "Amount (mg)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => [`${formatSig(Number(value), 3)} mg`, "In the body"]}
+                                        labelFormatter={(label) => `${label} h`}
+                                    />
+                                    <ReferenceLine
+                                        y={result.peak}
+                                        ifOverflow="extendDomain"
+                                        stroke="#DC2626"
+                                        strokeDasharray="5 5"
+                                        label={{ value: "SS peak", position: "insideTopRight", fontSize: 10, fill: "#DC2626" }}
+                                    />
+                                    <ReferenceLine
+                                        y={result.trough}
+                                        ifOverflow="extendDomain"
+                                        stroke="#D97706"
+                                        strokeDasharray="5 5"
+                                        label={{ value: "SS trough", position: "insideBottomRight", fontSize: 10, fill: "#B45309" }}
+                                    />
+                                    <Line
+                                        type="linear"
+                                        dataKey="amount"
+                                        stroke="#059669"
+                                        strokeWidth={2}
+                                        dot={false}
+                                        isAnimationActive={false}
+                                    />
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                     {result.chartClamped && (
                         <p className="text-xs text-muted-foreground">

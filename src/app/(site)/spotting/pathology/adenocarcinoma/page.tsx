@@ -117,8 +117,8 @@ const DATA: {
     "Lymphovascular invasion (in advanced cases)",
   ],
   images: [
-    "/images/spotting/pathology/adenocarcinoma-sample.png",
-    "/images/spotting/pathology/adenocarcinoma-high.jpg",
+    "/images/spotting/pathology/adenocarcinoma-sample.webp",
+    "/images/spotting/pathology/adenocarcinoma-high.webp",
   ],
   prev: { id: "hodgkin-lymphoma", title: "Hodgkin's Disease" },
   next: { id: "fatty-liver", title: "Fatty Liver" },

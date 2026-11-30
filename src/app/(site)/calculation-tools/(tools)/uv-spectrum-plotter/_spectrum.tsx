@@ -2,17 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Download, FileSpreadsheet, Maximize2, Printer, ZoomIn, ZoomOut } from "lucide-react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceArea,
-  ReferenceDot,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import {
   CalcSection,
   FieldGrid,
@@ -474,78 +464,82 @@ export function SpectrumPanel({ s }: { s: SpectrumState }) {
               className="h-72 cursor-crosshair select-none rounded-[20px] border bg-gradient-to-b from-white to-blue-50/30 p-2 sm:h-96"
               onMouseLeave={() => { setDragStart(null); setDragEnd(null); }}
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={chartData}
-                  margin={{ top: 28, right: 18, bottom: 22, left: 6 }}
-                  onMouseDown={(state: { activeLabel?: string | number }) => {
-                    const value = Number(state?.activeLabel);
-                    if (Number.isFinite(value)) { setDragStart(value); setDragEnd(null); }
-                  }}
-                  onMouseMove={(state: { activeLabel?: string | number }) => {
-                    if (dragStart === null) return;
-                    const value = Number(state?.activeLabel);
-                    if (Number.isFinite(value)) setDragEnd(value);
-                  }}
-                  onMouseUp={endDrag}
-                >
-                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="wl"
-                    type="number"
-                    domain={xDomain}
-                    ticks={xTicks}
-                    allowDataOverflow
-                    tickFormatter={(v: number) => v.toFixed(xDec)}
-                    tick={{ fontSize: 11, fill: "#64748B" }}
-                    stroke="#94A3B8"
-                    label={{ value: "Wavelength (nm)", position: "insideBottom", offset: -14, fontSize: 12, fill: "#0F172A" }}
-                  />
-                  <YAxis
-                    type="number"
-                    domain={yDomain}
-                    ticks={yTicks}
-                    allowDataOverflow
-                    tickFormatter={(v: number) => v.toFixed(yDec)}
-                    tick={{ fontSize: 11, fill: "#64748B" }}
-                    stroke="#94A3B8"
-                    width={52}
-                    label={{ value: "Absorbance (AU)", angle: -90, position: "insideLeft", offset: 8, fontSize: 12, fill: "#0F172A", style: { textAnchor: "middle" } }}
-                  />
-                  <Tooltip
-                    formatter={(value) => [String(value), "Absorbance"]}
-                    labelFormatter={(label) => `${label} nm`}
-                    contentStyle={{ borderRadius: 12, borderColor: "#E2E8F0", fontSize: 12 }}
-                  />
-                  <Line
-                    type={s.drawnCurve}
-                    dataKey="a"
-                    stroke="#2563EB"
-                    strokeWidth={2.2}
-                    dot={{ r: 2.5, fill: "#2563EB", strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: "#2563EB", stroke: "#FFFFFF", strokeWidth: 2 }}
-                    isAnimationActive={false}
-                  />
-                  {visiblePeaks.map((peak) => (
-                    <ReferenceDot key={`peak-${peak.point.rowNumber}`} x={peak.point.x} y={peak.point.y} r={5} fill="#16A34A" stroke="#FFFFFF" strokeWidth={2} />
-                  ))}
-                  {analysis.lambdaMax.map((point, index) => (
-                    <ReferenceDot
-                      key={`max-${point.rowNumber}`}
-                      x={point.x}
-                      y={point.y}
-                      r={7}
-                      fill="#FFFFFF"
-                      stroke="#1D4ED8"
-                      strokeWidth={2.5}
-                      label={index === 0 ? { value: `λmax ${s.lambdaText} nm`, position: "top", offset: 12, fontSize: 12, fontWeight: 700, fill: "#1D4ED8" } : undefined}
-                    />
-                  ))}
-                  {dragStart !== null && dragEnd !== null && (
-                    <ReferenceArea x1={Math.min(dragStart, dragEnd)} x2={Math.max(dragStart, dragEnd)} fill="#2563EB" fillOpacity={0.1} stroke="#2563EB" strokeOpacity={0.35} />
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
+              <WithRecharts fallback={null}>
+                {({ CartesianGrid, Line, LineChart, ReferenceArea, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={chartData}
+                      margin={{ top: 28, right: 18, bottom: 22, left: 6 }}
+                      onMouseDown={(state: { activeLabel?: string | number }) => {
+                        const value = Number(state?.activeLabel);
+                        if (Number.isFinite(value)) { setDragStart(value); setDragEnd(null); }
+                      }}
+                      onMouseMove={(state: { activeLabel?: string | number }) => {
+                        if (dragStart === null) return;
+                        const value = Number(state?.activeLabel);
+                        if (Number.isFinite(value)) setDragEnd(value);
+                      }}
+                      onMouseUp={endDrag}
+                    >
+                      <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
+                      <XAxis
+                        dataKey="wl"
+                        type="number"
+                        domain={xDomain}
+                        ticks={xTicks}
+                        allowDataOverflow
+                        tickFormatter={(v: number) => v.toFixed(xDec)}
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                        stroke="#94A3B8"
+                        label={{ value: "Wavelength (nm)", position: "insideBottom", offset: -14, fontSize: 12, fill: "#0F172A" }}
+                      />
+                      <YAxis
+                        type="number"
+                        domain={yDomain}
+                        ticks={yTicks}
+                        allowDataOverflow
+                        tickFormatter={(v: number) => v.toFixed(yDec)}
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                        stroke="#94A3B8"
+                        width={52}
+                        label={{ value: "Absorbance (AU)", angle: -90, position: "insideLeft", offset: 8, fontSize: 12, fill: "#0F172A", style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip
+                        formatter={(value) => [String(value), "Absorbance"]}
+                        labelFormatter={(label) => `${label} nm`}
+                        contentStyle={{ borderRadius: 12, borderColor: "#E2E8F0", fontSize: 12 }}
+                      />
+                      <Line
+                        type={s.drawnCurve}
+                        dataKey="a"
+                        stroke="#2563EB"
+                        strokeWidth={2.2}
+                        dot={{ r: 2.5, fill: "#2563EB", strokeWidth: 0 }}
+                        activeDot={{ r: 5, fill: "#2563EB", stroke: "#FFFFFF", strokeWidth: 2 }}
+                        isAnimationActive={false}
+                      />
+                      {visiblePeaks.map((peak) => (
+                        <ReferenceDot key={`peak-${peak.point.rowNumber}`} x={peak.point.x} y={peak.point.y} r={5} fill="#16A34A" stroke="#FFFFFF" strokeWidth={2} />
+                      ))}
+                      {analysis.lambdaMax.map((point, index) => (
+                        <ReferenceDot
+                          key={`max-${point.rowNumber}`}
+                          x={point.x}
+                          y={point.y}
+                          r={7}
+                          fill="#FFFFFF"
+                          stroke="#1D4ED8"
+                          strokeWidth={2.5}
+                          label={index === 0 ? { value: `λmax ${s.lambdaText} nm`, position: "top", offset: 12, fontSize: 12, fontWeight: 700, fill: "#1D4ED8" } : undefined}
+                        />
+                      ))}
+                      {dragStart !== null && dragEnd !== null && (
+                        <ReferenceArea x1={Math.min(dragStart, dragEnd)} x2={Math.max(dragStart, dragEnd)} fill="#2563EB" fillOpacity={0.1} stroke="#2563EB" strokeOpacity={0.35} />
+                      )}
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </WithRecharts>
             </div>
             <p aria-live="polite" className="min-h-[1rem] text-xs text-muted-foreground">
               {status || (s.effectiveView ? `Showing ${formatSig(xDomain[0], 6)}–${formatSig(xDomain[1], 6)} nm (${visible.length} readings).` : "")}

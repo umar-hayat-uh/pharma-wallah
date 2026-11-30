@@ -116,7 +116,7 @@ const DATA: {
   ],
   images: [
     "/images/spotting/pathology/fibroadenoma-sample.jpg",
-    "/images/spotting/pathology/fibroadenoma-high.jpg", // fixed: should be high not mid
+    "/images/spotting/pathology/fibroadenoma-high.webp", // fixed: should be high not mid
   ],
   prev: { id: "bph", title: "Benign Prostatic Hyperplasia" },
   next: { id: "carcinoma-in-situ", title: "Carcinoma In Situ" },

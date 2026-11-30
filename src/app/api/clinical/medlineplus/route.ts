@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { Ratelimit } from "@upstash/ratelimit";
 import { redis } from "@/lib/redis";
 import { checkLimit } from "@/lib/rateLimit";
+import { publicCache, SLOW_UPSTREAM } from "@/lib/http-cache";
 
 // Rate limiting is an optimisation, not a dependency: without Upstash keys
 // there is no limiter and checkLimit() lets the request through (2026-11-04).
@@ -15,6 +16,13 @@ const ratelimit = redis && new Ratelimit({
 });
 
 
+/*
+ * CDN caching (2026-11-30, performance phase 1). The answer depends only on the
+ * query string, and the upstream client throws on any failure, so every 200 here
+ * is a real answer: it carries publicCache(). MedlinePlus health topics change slowly, so a day (SLOW_UPSTREAM).
+ * A CDN hit skips this function, its rate-limit check and the Supabase cache
+ * table read. Errors (429/400/502) are never cached.
+ */
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim();
@@ -46,7 +54,7 @@ export async function GET(req: NextRequest) {
             .maybeSingle();
 
         if (cached) {
-            return NextResponse.json({ ...cached.response, cached: true });
+            return NextResponse.json({ ...cached.response, cached: true }, { headers: publicCache(SLOW_UPSTREAM) });
         }
 
         const result = await searchMedlinePlus(query, { language, retmax });
@@ -62,7 +70,7 @@ export async function GET(req: NextRequest) {
             { onConflict: "cache_key" }
         );
 
-        return NextResponse.json({ ...result, cached: false });
+        return NextResponse.json({ ...result, cached: false }, { headers: publicCache(SLOW_UPSTREAM) });
     } catch (err) {
         console.error("MedlinePlus route error:", err);
         return NextResponse.json({ error: "Failed to search MedlinePlus" }, { status: 502 });

@@ -26,7 +26,7 @@ const THEORY = (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
       <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
         <img
-          src="/images/spotting/histology/large-intestine-high.jpg"
+          src="/images/spotting/histology/large-intestine-high.webp"
           alt="Low magnification overview of large intestine showing flat mucosa with crypts"
           className="w-full h-auto rounded-lg shadow-sm"
         />

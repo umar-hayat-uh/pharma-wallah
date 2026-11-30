@@ -43,7 +43,7 @@ const LESSONS = [
   {
     id: "gastritis",
     title: "Gastritis",
-    imageUrl: "/images/spotting/pathology/gastritis.jpg",
+    imageUrl: "/images/spotting/pathology/gastritis.webp",
     tag: "GI Pathology",
     difficulty: "Easy",
     readTime: 7,
@@ -93,7 +93,7 @@ const LESSONS = [
   {
     id: "squamous-cell-carcinoma",
     title: "Squamous Cell Carcinoma",
-    imageUrl: "/images/spotting/pathology/squamous-cell-carcinoma.jpg",
+    imageUrl: "/images/spotting/pathology/squamous-cell-carcinoma.webp",
     tag: "Malignant Tumour",
     difficulty: "Hard",
     readTime: 10,
@@ -103,7 +103,7 @@ const LESSONS = [
   {
     id: "hodgkin-lymphoma",
     title: "Hodgkin's Disease",
-    imageUrl: "/images/spotting/pathology/hodgkin-lymphoma.jpg",
+    imageUrl: "/images/spotting/pathology/hodgkin-lymphoma.webp",
     tag: "Haematological",
     difficulty: "Hard",
     readTime: 11,
@@ -113,7 +113,7 @@ const LESSONS = [
   {
     id: "adenocarcinoma",
     title: "Adenocarcinoma",
-    imageUrl: "/images/spotting/pathology/adenocarcinoma.jpg",
+    imageUrl: "/images/spotting/pathology/adenocarcinoma.webp",
     tag: "Malignant Tumour",
     difficulty: "Hard",
     readTime: 10,
@@ -133,7 +133,7 @@ const LESSONS = [
   {
     id: "cvc-liver",
     title: "Chronic Venous Congestion (Liver)",
-    imageUrl: "/images/spotting/pathology/cvc-liver.jpg",
+    imageUrl: "/images/spotting/pathology/cvc-liver.webp",
     tag: "Hepatic Pathology",
     difficulty: "Medium",
     readTime: 7,
@@ -163,7 +163,7 @@ const LESSONS = [
   {
     id: "carcinoma-in-situ",
     title: "Carcinoma In Situ",
-    imageUrl: "/images/spotting/pathology/carcinoma-in-situ.jpg",
+    imageUrl: "/images/spotting/pathology/carcinoma-in-situ.webp",
     tag: "Cervical Pathology",
     difficulty: "Hard",
     readTime: 9,

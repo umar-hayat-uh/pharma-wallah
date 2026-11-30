@@ -2,16 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Wind } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ReferenceLine,
-  ResponsiveContainer,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -281,30 +272,34 @@ export default function ReynoldsNumberCalculator() {
           description="How the regime changes as the same fluid is pushed faster through the same pipe."
         >
           <div className="h-60 w-full sm:h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis
-                  dataKey="velocity"
-                  fontSize={11}
-                  tickMargin={8}
-                  tickFormatter={(v: number) => v.toFixed(2)}
-                  label={{ value: "Velocity (m/s)", position: "insideBottom", offset: -14, fontSize: 11 }}
-                />
-                <YAxis
-                  fontSize={11}
-                  width={62}
-                  tickFormatter={(value: number) => value.toLocaleString()}
-                />
-                <Tooltip
-                  formatter={(value) => [Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 }), "Re"]}
-                  labelFormatter={(l) => `v = ${Number(l).toFixed(2)} m/s`}
-                />
-                <ReferenceLine y={2000} stroke="#f59e0b" strokeDasharray="4 3" />
-                <ReferenceLine y={4000} stroke="#ef4444" strokeDasharray="4 3" />
-                <Line type="monotone" dataKey="Re" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="velocity"
+                      fontSize={11}
+                      tickMargin={8}
+                      tickFormatter={(v: number) => v.toFixed(2)}
+                      label={{ value: "Velocity (m/s)", position: "insideBottom", offset: -14, fontSize: 11 }}
+                    />
+                    <YAxis
+                      fontSize={11}
+                      width={62}
+                      tickFormatter={(value: number) => value.toLocaleString()}
+                    />
+                    <Tooltip
+                      formatter={(value) => [Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 }), "Re"]}
+                      labelFormatter={(l) => `v = ${Number(l).toFixed(2)} m/s`}
+                    />
+                    <ReferenceLine y={2000} stroke="#f59e0b" strokeDasharray="4 3" />
+                    <ReferenceLine y={4000} stroke="#ef4444" strokeDasharray="4 3" />
+                    <Line type="monotone" dataKey="Re" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
             Dashed lines mark the laminar/transitional boundary (Re 2000) and the transitional/turbulent

@@ -97,23 +97,49 @@ export default function DrugDrugInteractionPage() {
       .catch(() => {});
   }, []);
 
-  // Fetch autocomplete suggestions with debounce
+  // Autocomplete, debounced (2026-11-30, performance phase 1). The comment above
+  // this function always said "with debounce", but every keystroke sent a
+  // request, and each one runs two case-insensitive regex scans of the
+  // collection. Now a request goes out only after SUGGEST_DEBOUNCE_MS without
+  // typing, and a newer keystroke aborts the request still in flight, so a slow
+  // answer for "met" can never overwrite the list for "metf".
+  const SUGGEST_DEBOUNCE_MS = 250;
+  const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suggestRequest = useRef<AbortController | null>(null);
+
+  const cancelPendingSuggestions = () => {
+    if (suggestTimer.current) clearTimeout(suggestTimer.current);
+    suggestTimer.current = null;
+    suggestRequest.current?.abort();
+    suggestRequest.current = null;
+  };
+
+  useEffect(() => cancelPendingSuggestions, []);
+
   const fetchSuggestions = (query: string, target: "drug1" | "drug2" | "multi") => {
     setActiveInput(target);
+    cancelPendingSuggestions();
     if (!query.trim()) {
       setSuggestions([]);
       return;
     }
 
-    fetch(`/api/clinical/drug-drug-interactions?mode=autocomplete&q=${encodeURIComponent(query.trim())}`)
-      .then((res) => res.json())
-      .then((d) => {
-        if (d.success && d.suggestions) setSuggestions(d.suggestions);
+    suggestTimer.current = setTimeout(() => {
+      const controller = new AbortController();
+      suggestRequest.current = controller;
+      fetch(`/api/clinical/drug-drug-interactions?mode=autocomplete&q=${encodeURIComponent(query.trim())}`, {
+        signal: controller.signal,
       })
-      .catch(() => {});
+        .then((res) => res.json())
+        .then((d) => {
+          if (!controller.signal.aborted && d.success && d.suggestions) setSuggestions(d.suggestions);
+        })
+        .catch(() => {});
+    }, SUGGEST_DEBOUNCE_MS);
   };
 
   const handleSelectSuggestion = (drug: string, target: "drug1" | "drug2" | "multi") => {
+    cancelPendingSuggestions();
     if (target === "drug1") setDrug1(drug);
     if (target === "drug2") setDrug2(drug);
     if (target === "multi") {
@@ -129,6 +155,7 @@ export default function DrugDrugInteractionPage() {
   // Perform single pair lookup via MongoDB API
   const handleCheckPair = async (dA = drug1, dB = drug2) => {
     if (!dA.trim() || !dB.trim()) return;
+    cancelPendingSuggestions();
     setActiveInput(null);
     setLoading(true);
 

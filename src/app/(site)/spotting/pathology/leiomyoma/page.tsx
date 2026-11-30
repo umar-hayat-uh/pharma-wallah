@@ -120,7 +120,7 @@ const DATA: {
     "Hyaline degeneration (common)",
   ],
   images: [
-    "/images/spotting/pathology/leiomyoma-sample.jpg",
+    "/images/spotting/pathology/leiomyoma-sample.webp",
     "/images/spotting/pathology/leiomyoma-high.jpg",
   ],
   prev: { id: "tb-granuloma", title: "TB Granuloma" },

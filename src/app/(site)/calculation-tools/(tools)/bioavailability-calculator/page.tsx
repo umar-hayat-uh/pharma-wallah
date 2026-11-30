@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Activity, ArrowRightLeft, BarChart3, Pill, RefreshCw } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -409,22 +409,26 @@ export default function BioavailabilityCalculator() {
                     description="Typical bioavailability by route (%). The Oral bar shows your result when the route is oral."
                 >
                     <div className="-ml-2 h-56">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={result.chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" interval={0} />
-                                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={36} />
-                                <Tooltip formatter={(value) => [`${Number(value).toFixed(1)}%`, "F"]} />
-                                <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                                    {result.chartData.map((entry) => (
-                                        <Cell
-                                            key={entry.name}
-                                            fill={entry.name === ROUTE_BAR[route] ? "#10B981" : "#2563EB"}
-                                        />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={result.chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" interval={0} />
+                                    <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={36} />
+                                    <Tooltip formatter={(value) => [`${Number(value).toFixed(1)}%`, "F"]} />
+                                    <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                                        {result.chartData.map((entry) => (
+                                            <Cell
+                                                key={entry.name}
+                                                fill={entry.name === ROUTE_BAR[route] ? "#10B981" : "#2563EB"}
+                                            />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                 </CalcSection>
             )}

@@ -14,11 +14,68 @@ import {
 } from '@/types/amr';
 
 import { serviceGate } from "@/lib/service-gate";
-export const revalidate = 600; // Cache for 10 minutes
+import { publicCache, SURVEILLANCE_DATA } from "@/lib/http-cache";
 
-export async function GET(request: NextRequest) {
+/*
+ * CDN caching (2026-11-30, performance phase 1). The explorer fires all nine
+ * views at once on load and eight more on every filter change, and each view
+ * reads every matching row. The data is WHO GLASS surveillance, public and
+ * re-imported by hand, and every answer depends only on the query string, so
+ * each successful view carries `publicCache(SURVEILLANCE_DATA)`: a repeat of the
+ * same filter is answered by the CDN without invoking this function or Supabase.
+ * Errors (the 500 below) are never cached.
+ *
+ * `revalidate` below never took effect: reading request.url makes the route
+ * dynamic in Next 14. It is kept only so the intent stays visible.
+ */
+export const revalidate = 600;
+
+/*
+ * `view=dashboard` (2026-11-30, performance Phase 3): the seven aggregate views
+ * the explorer shows together, in ONE invocation and one CDN entry. The page
+ * used to fire them as seven separate requests on every filter change (plus
+ * `records`, and `filters` on load), and all eight again on every PAGE change,
+ * although only `records` depends on the page. Each section is computed by the
+ * very same branch below as its stand-alone view — this handler calls itself
+ * per view in-process — so no figure can differ from the single-view answer.
+ * The stand-alone views stay, for compatibility.
+ */
+const DASHBOARD_VIEWS = [
+  'summary',
+  'antibiotic-comparison',
+  'country-comparison',
+  'trend',
+  'pathogen-profile',
+  'specimen-analysis',
+  'matrix',
+] as const;
+
+async function dashboard(request: NextRequest): Promise<NextResponse> {
+  const sections: (readonly [string, any, boolean])[] = await Promise.all(
+    DASHBOARD_VIEWS.map(async (v): Promise<readonly [string, any, boolean]> => {
+      const url = new URL(request.url);
+      url.searchParams.set('view', v);
+      url.searchParams.delete('page');
+      url.searchParams.delete('pageSize');
+      const res: NextResponse = await GET(new NextRequest(url));
+      const body: any = await res.json().catch(() => ({ success: false, error: 'Invalid section response' }));
+      return [v, body, res.ok && body?.success === true] as const;
+    })
+  );
+  const data = Object.fromEntries(sections.map(([v, body]) => [v, body]));
+  const allOk = sections.every(([, , ok]) => ok);
+  // Partial failures degrade a section, not the page; only a complete answer is cached.
+  return NextResponse.json(
+    { success: sections[0][2], sections: data },
+    allOk ? { headers: publicCache(SURVEILLANCE_DATA) } : undefined
+  );
+}
+
+export async function GET(request: NextRequest): Promise<NextResponse> {
     const off = serviceGate("supabase");
     if (off) return off;
+
+    if (new URL(request.url).searchParams.get('view') === 'dashboard') return dashboard(request);
 
   try {
     const { searchParams } = new URL(request.url);
@@ -30,7 +87,10 @@ export async function GET(request: NextRequest) {
     const yearParam = searchParams.get('year');
     const year = yearParam ? parseInt(yearParam, 10) : undefined;
     const includeRegions = searchParams.get('includeRegions') === 'true';
-    const q = searchParams.get('q')?.trim();
+    // `q` goes into a PostgREST `.or(...)` filter STRING below, where a comma
+    // or parenthesis would start a new filter clause. Strip the syntax
+    // characters (and `%`, the ilike wildcard we add ourselves) and cap it.
+    const q = searchParams.get('q')?.replace(/[,()"\\%*:]/g, ' ').trim().slice(0, 80) || undefined;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
     const pageSize = Math.min(100, Math.max(10, parseInt(searchParams.get('pageSize') || '25', 10)));
 
@@ -96,9 +156,12 @@ export async function GET(request: NextRequest) {
         years: uniqueYears,
       };
 
+      // A failed column read leaves that list empty; serve it, but don't let
+      // the CDN keep an incomplete filter set.
+      const incomplete = [countriesRes, pathogensRes, antibioticsRes, specimensRes, yearsRes].some((r) => r.error);
       return NextResponse.json(
         { success: true, data: filterOptions },
-        { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' } }
+        incomplete ? undefined : { headers: publicCache(SURVEILLANCE_DATA) }
       );
     }
 
@@ -161,7 +224,7 @@ export async function GET(request: NextRequest) {
         dataQualityScore: records.length > 0 ? Math.round((reportedResistance / records.length) * 100) : 0,
       };
 
-      return NextResponse.json({ success: true, data: summary });
+      return NextResponse.json({ success: true, data: summary }, { headers: publicCache(SURVEILLANCE_DATA) });
     }
 
     // 3. ANTIBIOTIC COMPARISON VIEW
@@ -196,7 +259,7 @@ export async function GET(request: NextRequest) {
         }))
         .sort((a, b) => (b.resistantPercent ?? -1) - (a.resistantPercent ?? -1) || b.observationCount - a.observationCount);
 
-      return NextResponse.json({ success: true, data: comparison });
+      return NextResponse.json({ success: true, data: comparison }, { headers: publicCache(SURVEILLANCE_DATA) });
     }
 
     // 4. COUNTRY COMPARISON VIEW
@@ -237,7 +300,7 @@ export async function GET(request: NextRequest) {
         .filter((item) => includeRegions || item.geographicType === 'COUNTRY')
         .sort((a, b) => (b.resistantPercent ?? -1) - (a.resistantPercent ?? -1) || b.observationCount - a.observationCount);
 
-      return NextResponse.json({ success: true, data: comparison });
+      return NextResponse.json({ success: true, data: comparison }, { headers: publicCache(SURVEILLANCE_DATA) });
     }
 
     // 5. RESISTANCE / SURVEILLANCE TREND VIEW
@@ -279,7 +342,7 @@ export async function GET(request: NextRequest) {
         })
         .sort((a, b) => a.year - b.year);
 
-      return NextResponse.json({ success: true, data: trend });
+      return NextResponse.json({ success: true, data: trend }, { headers: publicCache(SURVEILLANCE_DATA) });
     }
 
     // 6. PATHOGEN PROFILE VIEW
@@ -347,7 +410,7 @@ export async function GET(request: NextRequest) {
           .sort((a, b) => a.year - b.year),
       };
 
-      return NextResponse.json({ success: true, data: profile });
+      return NextResponse.json({ success: true, data: profile }, { headers: publicCache(SURVEILLANCE_DATA) });
     }
 
     // 7. SPECIMEN ANALYSIS VIEW
@@ -395,7 +458,7 @@ export async function GET(request: NextRequest) {
           .sort((a, b) => a.year - b.year),
       };
 
-      return NextResponse.json({ success: true, data: analysis });
+      return NextResponse.json({ success: true, data: analysis }, { headers: publicCache(SURVEILLANCE_DATA) });
     }
 
     // 8. AMR MATRIX VIEW
@@ -444,7 +507,7 @@ export async function GET(request: NextRequest) {
         cells,
       };
 
-      return NextResponse.json({ success: true, data: matrixData });
+      return NextResponse.json({ success: true, data: matrixData }, { headers: publicCache(SURVEILLANCE_DATA) });
     }
 
     // 9. DEFAULT / PAGINATED OBSERVATION RECORDS (FOR TABLES & CORE RESULT)
@@ -476,7 +539,7 @@ export async function GET(request: NextRequest) {
           searchQuery: q || undefined,
         },
       },
-    });
+    }, { headers: publicCache(SURVEILLANCE_DATA) });
   } catch (error: any) {
     console.error('[AMR_API_ERROR]', error);
     return NextResponse.json(

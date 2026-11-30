@@ -90,8 +90,8 @@ const SLIDE_DATA = [
     category: "Haematological",
     pathologyOutlinesUrl: `${PO_BASE}/topic/lymphnodeshodgkin.html`,
     images: [
-      { url: "/images/spotting/pathology/hodgkin-lymphoma.jpg" },
-      { url: "/images/spotting/pathology/hodgkin-lymphoma-high.jpg" },
+      { url: "/images/spotting/pathology/hodgkin-lymphoma.webp" },
+      { url: "/images/spotting/pathology/hodgkin-lymphoma-high.webp" },
     ],
     options: ["Hodgkin's Disease", "Non-Hodgkin Lymphoma", "Reactive Lymphadenitis", "Metastatic Carcinoma"],
     correctOptionIndex: 0,
@@ -114,8 +114,8 @@ const SLIDE_DATA = [
     category: "GI Pathology",
     pathologyOutlinesUrl: `${PO_BASE}/topic/stomachHelicobacter.html`,
     images: [
-      { url: "/images/spotting/pathology/gastritis.jpg" },
-      { url: "/images/spotting/pathology/gastritis-high.jpg" },
+      { url: "/images/spotting/pathology/gastritis.webp" },
+      { url: "/images/spotting/pathology/gastritis-high.webp" },
     ],
     options: ["Gastritis", "Peptic Ulcer", "Gastric Carcinoma", "Ménétrier Disease"],
     correctOptionIndex: 0,
@@ -166,7 +166,7 @@ const SLIDE_DATA = [
     pathologyOutlinesUrl: `${PO_BASE}/topic/lymphnodestuberculosis.html`,
     images: [
       { url: "/images/spotting/pathology/tb-granuloma.jpg" },
-      { url: "/images/spotting/pathology/tb-granuloma-high.jpg" },
+      { url: "/images/spotting/pathology/tb-granuloma-high.webp" },
     ],
     options: ["TB Granuloma", "Sarcoidosis", "Fungal Granuloma", "Foreign Body Granuloma"],
     correctOptionIndex: 0,
@@ -191,8 +191,8 @@ const SLIDE_DATA = [
     category: "Hepatic Pathology",
     pathologyOutlinesUrl: `${PO_BASE}/topic/livercongestiveheart.html`,
     images: [
-      { url: "/images/spotting/pathology/cvc-liver.jpg" },
-      { url: "/images/spotting/pathology/cvc-liver-high.jpg" },
+      { url: "/images/spotting/pathology/cvc-liver.webp" },
+      { url: "/images/spotting/pathology/cvc-liver-high.webp" },
     ],
     options: ["Chronic Venous Congestion", "Fatty Liver", "Hepatic Cirrhosis", "Budd–Chiari Syndrome"],
     correctOptionIndex: 0,
@@ -219,7 +219,7 @@ const SLIDE_DATA = [
     pathologyOutlinesUrl: `${PO_BASE}/topic/gallbladderchroniccholecystitis.html`,
     images: [
       { url: "/images/spotting/pathology/chronic-cholecystitis.jpg" },
-      { url: "/images/spotting/pathology/chronic-cholecystitis-high.jpg" },
+      { url: "/images/spotting/pathology/chronic-cholecystitis-high.webp" },
     ],
     options: ["Chronic Cholecystitis", "Acute Cholecystitis", "Gallbladder Carcinoma", "Cholesterolosis"],
     correctOptionIndex: 0,
@@ -247,7 +247,7 @@ const SLIDE_DATA = [
     pathologyOutlinesUrl: `${PO_BASE}/topic/prostateBPH.html`,
     images: [
       { url: "/images/spotting/pathology/bph.jpg" },
-      { url: "/images/spotting/pathology/bph-high.jpg" },
+      { url: "/images/spotting/pathology/bph-high.webp" },
     ],
     options: ["Benign Prostatic Hyperplasia", "Prostatic Carcinoma", "Prostatitis", "Prostatic Intraepithelial Neoplasia"],
     correctOptionIndex: 0,
@@ -300,8 +300,8 @@ const SLIDE_DATA = [
     category: "Cervical Pathology",
     pathologyOutlinesUrl: `${PO_BASE}/topic/cervixcarcinomainsitu.html`,
     images: [
-      { url: "/images/spotting/pathology/carcinoma-in-situ.jpg" },
-      { url: "/images/spotting/pathology/carcinoma-in-situ-high.jpg" },
+      { url: "/images/spotting/pathology/carcinoma-in-situ.webp" },
+      { url: "/images/spotting/pathology/carcinoma-in-situ-high.webp" },
     ],
     options: ["Carcinoma In Situ", "Severe Dysplasia (CIN 3)", "Invasive Carcinoma", "High-grade VAIN"],
     correctOptionIndex: 0,

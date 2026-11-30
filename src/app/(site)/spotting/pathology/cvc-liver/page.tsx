@@ -116,7 +116,7 @@ const DATA: {
   ],
   images: [
     "/images/spotting/pathology/cvc-liver-sample.jpg",
-    "/images/spotting/pathology/cvc-liver-high.jpg",
+    "/images/spotting/pathology/cvc-liver-high.webp",
   ],
   prev: { id: "fatty-liver", title: "Fatty Liver" },
   next: { id: "bph", title: "Benign Prostatic Hyperplasia" },

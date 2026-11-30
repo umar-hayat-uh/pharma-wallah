@@ -117,7 +117,7 @@ const DATA: {
     "Lobular inflammation (mixed)",
   ],
   images: [
-    "/images/spotting/pathology/fatty-liver-sample.jpg",
+    "/images/spotting/pathology/fatty-liver-sample.webp",
     "/images/spotting/pathology/fatty-liver-high.jpg",
   ],
   prev: { id: "adenocarcinoma", title: "Adenocarcinoma" },

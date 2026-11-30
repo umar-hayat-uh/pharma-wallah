@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { redis } from "@/lib/redis";
-import { checkLimit } from "@/lib/rateLimit";
+import { checkLimit, RATE_LIMIT_ANALYTICS } from "@/lib/rateLimit";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { buildSystemPrompt } from "@/lib/ai-guide/prompt";
 import {
@@ -51,7 +51,7 @@ const anonChatLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(8, "5 m"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:chat:anon",
     })
   : null;
@@ -64,7 +64,7 @@ const userChatLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(30, "5 m"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:chat:user",
     })
   : null;

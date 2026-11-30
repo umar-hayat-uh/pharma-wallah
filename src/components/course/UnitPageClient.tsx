@@ -23,6 +23,7 @@ import PdfDownloadButton from "./PdfDownloadButton";
 import LessonCheckpoint from "./LessonCheckpoint";
 import Comments from "@/components/course/Comments";
 import ImageZoom from "@/components/ui/ImageZoom";
+import { previewSrc } from "@/lib/courses/preview-image";
 import { AdSlot } from "@/components/calculators/AdSlot";
 
 interface Props {
@@ -156,14 +157,17 @@ export default function UnitPageClient({
                   </div>
                   <div className="flex justify-center p-2 sm:p-4 bg-gray-50">
                     <ImageZoom
-                      src={unit.previewImage}
+                      src={previewSrc(unit.previewImage)}
                       alt={`${unit.shortTitle} overview`}
                       className="block"
                     >
+                      {/* The ≤1920 px WebP sibling, not the 3–6 MB original
+                          (src/lib/courses/preview-image.ts). */}
                       <img
-                        src={unit.previewImage}
+                        src={previewSrc(unit.previewImage)}
                         alt={`${unit.shortTitle} overview`}
                         crossOrigin="anonymous"
+                        decoding="async"
                         className="max-h-72 sm:max-h-96 object-contain cursor-zoom-in mx-auto"
                         onError={() => setImgError(true)}
                       />

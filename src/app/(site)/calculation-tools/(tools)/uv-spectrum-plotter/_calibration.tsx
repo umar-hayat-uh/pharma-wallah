@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Download, FileSpreadsheet, Plus, Printer, Trash2 } from "lucide-react";
-import {
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Scatter,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalcSection,
@@ -374,45 +366,49 @@ export function CalibrationPanel({ c }: { c: CalibrationState }) {
             </div>
 
             <div className="h-72 rounded-[20px] border bg-gradient-to-b from-white to-green-50/30 p-2 sm:h-96">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart margin={{ top: 20, right: 18, bottom: 22, left: 6 }}>
-                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="c"
-                    type="number"
-                    domain={xDomain}
-                    ticks={xTicks}
-                    allowDataOverflow
-                    tickFormatter={(v: number) => v.toFixed(xDec)}
-                    tick={{ fontSize: 11, fill: "#64748B" }}
-                    stroke="#94A3B8"
-                    label={{ value: `Concentration (${c.unit})`, position: "insideBottom", offset: -14, fontSize: 12, fill: "#0F172A" }}
-                  />
-                  <YAxis
-                    dataKey="a"
-                    type="number"
-                    domain={yDomain}
-                    ticks={yTicks}
-                    allowDataOverflow
-                    tickFormatter={(v: number) => v.toFixed(yDec)}
-                    tick={{ fontSize: 11, fill: "#64748B" }}
-                    stroke="#94A3B8"
-                    width={52}
-                    label={{ value: "Absorbance (AU)", angle: -90, position: "insideLeft", offset: 8, fontSize: 12, fill: "#0F172A", style: { textAnchor: "middle" } }}
-                  />
-                  {extension.low.length > 0 && (
-                    <Line data={extension.low} dataKey="a" stroke="#16A34A" strokeWidth={1.6} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} legendType="none" />
-                  )}
-                  {extension.high.length > 0 && (
-                    <Line data={extension.high} dataKey="a" stroke="#16A34A" strokeWidth={1.6} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} legendType="none" />
-                  )}
-                  <Line data={fitLine} dataKey="a" stroke="#16A34A" strokeWidth={2.4} dot={false} activeDot={false} isAnimationActive={false} legendType="none" name="Fitted line" />
-                  <Scatter data={points.map((p) => ({ c: p.x, a: p.y }))} fill="#2563EB" name="Standards" isAnimationActive={false} />
-                  {c.plottedUnknowns.length > 0 && (
-                    <Scatter data={c.plottedUnknowns.map((u) => ({ c: u.c, a: u.a }))} fill="#D97706" shape="diamond" name="Unknowns" isAnimationActive={false} />
-                  )}
-                </ComposedChart>
-              </ResponsiveContainer>
+              <WithRecharts fallback={null}>
+                {({ CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, XAxis, YAxis }) => (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart margin={{ top: 20, right: 18, bottom: 22, left: 6 }}>
+                      <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" />
+                      <XAxis
+                        dataKey="c"
+                        type="number"
+                        domain={xDomain}
+                        ticks={xTicks}
+                        allowDataOverflow
+                        tickFormatter={(v: number) => v.toFixed(xDec)}
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                        stroke="#94A3B8"
+                        label={{ value: `Concentration (${c.unit})`, position: "insideBottom", offset: -14, fontSize: 12, fill: "#0F172A" }}
+                      />
+                      <YAxis
+                        dataKey="a"
+                        type="number"
+                        domain={yDomain}
+                        ticks={yTicks}
+                        allowDataOverflow
+                        tickFormatter={(v: number) => v.toFixed(yDec)}
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                        stroke="#94A3B8"
+                        width={52}
+                        label={{ value: "Absorbance (AU)", angle: -90, position: "insideLeft", offset: 8, fontSize: 12, fill: "#0F172A", style: { textAnchor: "middle" } }}
+                      />
+                      {extension.low.length > 0 && (
+                        <Line data={extension.low} dataKey="a" stroke="#16A34A" strokeWidth={1.6} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} legendType="none" />
+                      )}
+                      {extension.high.length > 0 && (
+                        <Line data={extension.high} dataKey="a" stroke="#16A34A" strokeWidth={1.6} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} legendType="none" />
+                      )}
+                      <Line data={fitLine} dataKey="a" stroke="#16A34A" strokeWidth={2.4} dot={false} activeDot={false} isAnimationActive={false} legendType="none" name="Fitted line" />
+                      <Scatter data={points.map((p) => ({ c: p.x, a: p.y }))} fill="#2563EB" name="Standards" isAnimationActive={false} />
+                      {c.plottedUnknowns.length > 0 && (
+                        <Scatter data={c.plottedUnknowns.map((u) => ({ c: u.c, a: u.a }))} fill="#D97706" shape="diamond" name="Unknowns" isAnimationActive={false} />
+                      )}
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                )}
+              </WithRecharts>
             </div>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-blue-600" />Standards</span>

@@ -1641,6 +1641,96 @@ Traps that will otherwise be rediscovered painfully.
      path; the ignore line keeps it from deploying with the next push (the standing rule for marketing video).
      The source is `~/personal/pharmawallah-marketing/video/ad-10/`. Deleting the `.gitignore` line publishes it.
 
+259. **The middleware matcher IS Netlify's edge-function path (2026-11-30).** `@netlify/plugin-nextjs` registers
+     `config.matcher` as the edge function's `pattern`, so a request it doesn't match never invokes the edge
+     function. Since performance phase 1 it matches pages plus `/api/progress` and `/api/reviews` only — no other API
+     route (none reads `x-pathname`/`x-subdomain`/`x-consent-region`), and no `public/`/`_next` file (models, video,
+     APK, robots/sitemap, fonts…). Next matches **case-sensitively**, so upper-case photo extensions are listed too.
+     A new API that needs middleware must be added to the matcher explicitly. Check a change with the compiled
+     regexps in `.next/server/middleware-manifest.json` (measured: public files 49 → 0, API routes 68 → 2).
+
+260. **On Netlify the visitor's country is `request.geo.country`; `x-vercel-ip-country` never arrives (2026-11-30).**
+     The adapter copies Netlify's edge geo into `NextRequest.geo` (`edge-runtime/lib/next-request.ts`, v5.16.9).
+     Until 2026-11-30 the consent banner read only the Vercel header, so EEA/UK/CH visitors on Netlify were never asked.
+     The same applies to IP: per-IP limits should key on `clientIp()` in `src/lib/rateLimit.ts`
+     (`x-nf-client-connection-ip`, then `x-real-ip`, then the first `x-forwarded-for` entry — which a client can forge).
+
+261. **CDN-cache a public API answer with `publicCache()` from `src/lib/http-cache.ts`, and only a REAL answer
+     (2026-11-30).** Netlify's adapter turns `Cache-Control: public, s-maxage, stale-while-revalidate` into
+     `Netlify-CDN-Cache-Control` (`dist/run/headers.js`); `Netlify-Vary: query` is sent explicitly because Netlify's own
+     docs disagree on whether function responses vary on the query string. Never cache an error, a 404, a
+     session-dependent answer, or a result built while an upstream failed — and several upstream clients HIDE failures:
+     `getReportedAdverseEvents()` and openFDA `suggestDrugNames()` return `[]`, RxNorm `suggestDrugNames()` drops failed
+     name lookups, `getPubMedAbstract()` returns `null`. Cache those only when non-empty. A CDN hit also skips the
+     route's own rate-limit check and Supabase/Mongo cache read, which is the point.
+
+262. **Gemini via the AI SDK: `generateText` with `maxRetries ≤ 1`, never the defaults (2026-11-30).** The SDK retries
+     twice by default, so one quota refusal (free tier: 5 req/min for the whole project, Known Issue 0c) became three
+     calls; and `streamText` reports a provider failure as an EMPTY stream, which reached the prescription reader's
+     user as "did not contain a valid JSON array". `generateText` throws `APICallError` (`statusCode` 429 → say "busy,
+     try in a minute"), wrapped in `RetryError.lastError` after a retry. Every Gemini route now has a per-IP limiter
+     and an `AbortSignal.timeout`; the histology marker falls back to its offline marker instead of refusing.
+
+263. **`next build` downloads Google Fonts, and a transient failure fails the whole build (2026-11-30).** Symptom:
+     next/font reports "Failed to fetch Outfit from Google Fonts" (or Great Vibes, Caveat, JetBrains Mono) after ~1 min, while
+     `curl fonts.googleapis.com` succeeds a moment later; a second form is "An error occurred in `next/font`.
+     TypeError: Cannot read properties of null (reading '1')" (Google answered something its CSS parser
+     could not read). Neither is a code fault — retry. When building an isolated copy,
+     build "baseline + only my changed files" so a peer's in-progress files can't leak in, and run the copy loop
+     under **bash**: this machine's shell is zsh, which has no `mapfile` — an empty array became one empty path and
+     `cp -a "$REPO/"` copied the whole 5.7 GB repo into the build folder.
+
+264. **Static rendering: nothing in the root layout may read the request (2026-11-30, performance Phase 4).** One
+     `headers()`/`cookies()` in `src/app/layout.tsx` made all 229 page routes dynamic (0 prerendered HTML; every view a
+     Netlify function). Now 307 HTML pages are prerendered. The pieces that replaced the request reads:
+     per-route metadata via `routeMetadata(path)` (`src/lib/route-metadata.ts`) in a GENERATED `layout.tsx` beside every
+     page (`scripts/generate-route-metadata.mjs`; `scripts/route-metadata.test.mts` fails if one is missing or stale —
+     a new page = rerun the generator); the clinical subdomain's `/` is a middleware REWRITE to `/clinical`; ad consent is
+     a cookie (`pw_consent_region`) read by an inline script and `ConsentGate`. Adding `headers()`, `cookies()` or a
+     server `searchParams` prop to a shared layout silently undoes all of it — check `○` counts in the build output.
+
+265. **Generated metadata layouts reproduce "root per-path, then the page's own keys" — keep it that way (2026-11-30).**
+     Every page directory gets one (also pages that export their own metadata: their keys override it, and the keys
+     they omit — canonical, robots, og:url — come from it). `routeMetadata` sets `robots: null` for an indexable page:
+     omitting it let a noindexed hub's layout leak `noindex` onto every lesson below it
+     (caught by the head diff: the spotting lessons below a noindexed hub would have been deindexed). Hand-written layouts beside a page must call `routeMetadata` themselves
+     (`/spotting`, `/battle-royale`, `/osteology-lab`, `/battle-royale/admin` with `ADMIN_METADATA` spread on top).
+     Proof method: snapshot every route's title/description/canonical/robots/OG on both hosts before and after and diff
+     (`docs/performance/PHASES_2-6.md` §Verification).
+
+266. **`usePathname()` differs between server and client under a middleware rewrite (2026-11-30).** The clinical host's
+     `/` is rewritten to `/clinical`: the server renders with pathname `/clinical`, the browser hydrates with `/` →
+     React #418. `AppShell` starts "clinical" for `/` on a `clinical.` host so its first render matches the HTML.
+
+267. **Upstash's client fetches with `cache: "no-store"`, and in Next 14 that makes a prerendered page dynamic — even
+     inside `unstable_cache` (measured, 14.2.35) (2026-11-30).** The prerendered home page reads the Battle Royale board
+     straight from Postgres (`readLeaderboardForHome`) inside its own 30 s `unstable_cache`, never through Redis.
+
+268. **Removing a package needs more than "nothing imports it" (2026-11-30).** `canvas` had no importer in our code, but
+     konva's Node entry `require`s it and webpack follows that for the snake page's server bundle → "Can't resolve
+     'canvas'". Fixed with `resolve.alias.canvas = false` for the server build (`next.config.mjs`; konva only runs in the
+     browser there). After removing dependencies, run a real `next build`, not only tsc.
+
+269. **node_modules had drifted from pnpm-lock.yaml by 34 packages (found 2026-11-30, fixed by owner-approved
+     `pnpm install --frozen-lockfile`).** A lockfile bump without a reinstall means local builds/tests run older code than
+     Netlify. Check with a version diff before trusting a local verification. After a Capacitor version change,
+     `android/capacitor.settings.gradle` and `ios/App/CapApp-SPM/Package.swift` keep the OLD `.pnpm/@capacitor+…@x.y.z`
+     paths until `npx cap sync android` / `npx cap sync ios`.
+
+270. **`images.unoptimized` is on, so NOTHING resizes images — not Next, not Netlify (2026-11-30).** Large images are
+     pre-sized by `scripts/optimize-images.mjs` into `.webp` siblings (course previews: full + `.thumb.webp`; spotting
+     slides > 300 KB or > 1600 px: one `.webp`), and code points at those (`previewSrc`/`previewThumb` for previews; literal
+     `.webp` paths for slides). Originals are kept as script inputs. `scripts/preview-images.test.mts` fails if a
+     referenced output is missing. Many originals are PNGs named `.jpg`.
+
+271. **Recharts is lazy on every calculator (2026-11-30).** Charts are render functions —
+     `{({ LineChart, Line }) => (…)}` inside `ChartPanel` or `<WithRecharts>` (`src/components/calculators/lazy-recharts.tsx`);
+     a tool must not `import … from "recharts"` (type-only imports are fine). A static import puts ~110 kB back in its
+     first load. The chart box already has its height, so the late chart shifts nothing (CLS 0 measured).
+
+272. **Rate-limiter analytics are opt-in: `UPSTASH_RATELIMIT_ANALYTICS=1` (2026-11-30).** Off by default; they only feed
+     the Upstash console and cost extra Redis commands per check. New limiters use `analytics: RATE_LIMIT_ANALYTICS`.
+
 ## 9. Working preferences (observed)
 
 - Commit messages are short, lowercase, hyphenated subjects (`cology-calcs-added`, `fix-tournament-ui`,

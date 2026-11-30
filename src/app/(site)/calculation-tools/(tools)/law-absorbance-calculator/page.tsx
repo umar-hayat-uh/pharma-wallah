@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Activity, Beaker, RefreshCw, Target, TrendingUp } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -354,20 +354,24 @@ export default function BeerLambertCalculator() {
       {chartData.length > 0 && (
         <CalcSection title="Calibration curve" description={`Absorbance against concentration (${molarityUnit}) for this ε and path length.`}>
           <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 12, left: -4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis
-                  dataKey="conc"
-                  tick={{ fontSize: 11 }}
-                  tickFormatter={(v: number) => Number(v.toPrecision(3)).toString()}
-                  interval="preserveStartEnd"
-                />
-                <YAxis tick={{ fontSize: 11 }} width={44} />
-                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }} />
-                <Line type="monotone" dataKey="abs" stroke="#2563eb" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 10, right: 12, left: -4, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis
+                      dataKey="conc"
+                      tick={{ fontSize: 11 }}
+                      tickFormatter={(v: number) => Number(v.toPrecision(3)).toString()}
+                      interval="preserveStartEnd"
+                    />
+                    <YAxis tick={{ fontSize: 11 }} width={44} />
+                    <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }} />
+                    <Line type="monotone" dataKey="abs" stroke="#2563eb" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

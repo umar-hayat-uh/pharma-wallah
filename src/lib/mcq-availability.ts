@@ -53,3 +53,22 @@ export const mcqLookup: McqLookup = {
     return !!sem?.subjects.some((s) => isMcqSubjectAvailable(s.name));
   },
 };
+
+/*
+ * Build-time params for the MCQ bank routes (2026-11-30, performance Phase 4):
+ * used by their generated layouts (scripts/generate-route-metadata.mjs) so the
+ * pages are prerendered instead of rendered per request. Every semester, and
+ * every subject that has a finished bank, under each semester that lists it.
+ * Any other slug still renders on demand (dynamicParams stays on).
+ */
+export function mcqSemesterParams(): { semesterSlug: string }[] {
+  return SemesterData.map((s) => ({ semesterSlug: semesterToSlug(s.semester) }));
+}
+
+export function mcqSubjectParams(): { semesterSlug: string; subject: string }[] {
+  return SemesterData.flatMap((sem) =>
+    sem.subjects
+      .filter((s) => isMcqSubjectAvailable(s.name))
+      .map((s) => ({ semesterSlug: semesterToSlug(sem.semester), subject: subjectToSlug(s.name) })),
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CONSENT_COOKIE, type ConsentValue } from "@/lib/consent";
+import { CONSENT_COOKIE, needsConsentPrompt, type ConsentValue } from "@/lib/consent";
 
 /**
  * Ad-cookie consent for visitors in the EEA, UK and Switzerland (see
@@ -96,4 +96,19 @@ export function ConsentReset() {
       {done ? "Reloading…" : "Change my ad-cookie choice"}
     </button>
   );
+}
+
+/**
+ * Mounted on every page by the root layout (2026-11-30). Shows the banner when
+ * middleware marked the visitor as being in a consent region (cookie
+ * pw_consent_region) and no choice is stored yet. Decided after hydration, so
+ * the prerendered HTML is identical for everyone; the banner is a fixed overlay
+ * at the bottom, so appearing a moment later shifts no content.
+ */
+export function ConsentGate({ publisherId }: { publisherId: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    setShow(needsConsentPrompt(document.cookie));
+  }, []);
+  return show ? <ConsentBanner publisherId={publisherId} /> : null;
 }

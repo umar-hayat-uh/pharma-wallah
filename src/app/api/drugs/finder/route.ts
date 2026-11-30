@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicCache, SLOW_UPSTREAM } from "@/lib/http-cache";
 import { connectDB } from "@/lib/mongodb";
 import DrugFinderCache from "@/lib/models/DrugFinderCache";
 import {
@@ -13,6 +14,16 @@ import {
  * this route answers "what is this drug / what's it related to",
  * not "is it safe". See /api/drugs/adverse-effects for safety data.
  */
+/*
+ * CDN caching (2026-11-30, performance phase 1). RxNorm identity data changes
+ * monthly and the answer depends only on `?q=`, so the CDN keeps it for a day
+ * (SLOW_UPSTREAM). Cached: an answer from the MongoDB cache, RxNorm's "no exact
+ * match" (both RxNorm calls behind it throw on failure, so it is a real answer),
+ * and a live result — but only when the ingredient and related-concept lookups
+ * both succeeded, so a half-built result is never kept. Errors are never cached.
+ */
+const CACHED = { headers: publicCache(SLOW_UPSTREAM) };
+
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim();
@@ -33,7 +44,7 @@ export async function GET(req: NextRequest) {
     // Check cache
     const cached = cacheReady ? await DrugFinderCache.findOne({ queryKey }).catch(() => null) : null;
     if (cached) {
-        return NextResponse.json({ source: "cache", found: true, result: cached });
+        return NextResponse.json({ source: "cache", found: true, result: cached }, CACHED);
     }
 
     let rxnormResult;
@@ -56,7 +67,7 @@ export async function GET(req: NextRequest) {
                 rxnormResult.suggestions.length > 0
                     ? "No exact match. Did you mean one of these?"
                     : "No match found in RxNorm.",
-        });
+        }, CACHED);
     }
 
     const primaryMatch =
@@ -67,6 +78,7 @@ export async function GET(req: NextRequest) {
     let relatedBrands: string[] = [];
     let relatedGenerics: string[] = [];
     let doseForms: string[] = [];
+    let partial = false;
 
     try {
         if (primaryMatch.tty === "IN" || primaryMatch.tty === "PIN") {
@@ -77,6 +89,7 @@ export async function GET(req: NextRequest) {
         }
     } catch (err) {
         console.error("RxNorm ingredient lookup failed:", err);
+        partial = true;
     }
 
     try {
@@ -86,6 +99,7 @@ export async function GET(req: NextRequest) {
         doseForms = related.doseForms;
     } catch (err) {
         console.error("RxNorm related-concepts lookup failed:", err);
+        partial = true;
     }
 
     const result = {
@@ -109,5 +123,5 @@ export async function GET(req: NextRequest) {
         result,
         disclaimer:
             "Identity data (names, RxCUI, related brands/generics) is sourced from RxNorm (US National Library of Medicine). It reflects US-registered nomenclature and may not include Pakistan-specific brand names. For safety information (interactions, adverse effects, warnings), use the Adverse Effect Detector.",
-    });
+    }, partial ? undefined : CACHED);
 }

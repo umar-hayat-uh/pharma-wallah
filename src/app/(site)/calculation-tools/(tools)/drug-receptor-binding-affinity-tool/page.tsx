@@ -2,16 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Target } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ReferenceLine,
-  ResponsiveContainer,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -388,26 +379,30 @@ export default function DrugReceptorBindingAffinityTool() {
             description="Fractional occupancy against log ligand concentration. The dashed line marks Kd, where occupancy is 50%."
           >
             <div className="h-60 w-full sm:h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={curveData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis
-                    dataKey="logL"
-                    fontSize={11}
-                    tickMargin={8}
-                    tickFormatter={(v: number) => v.toFixed(0)}
-                    label={{ value: "log ([L] / Kd)", position: "insideBottom", offset: -14, fontSize: 11 }}
-                  />
-                  <YAxis fontSize={11} width={48} domain={[0, 100]} tickFormatter={(v: number) => v.toFixed(0)} />
-                  <Tooltip
-                    formatter={(v) => [`${Number(v).toFixed(1)} %`, "Occupancy"]}
-                    labelFormatter={(l) => `log([L]/Kd) = ${l}`}
-                  />
-                  <ReferenceLine y={50} stroke="#94a3b8" strokeDasharray="4 3" />
-                  <ReferenceLine x={0} stroke="#94a3b8" strokeDasharray="4 3" />
-                  <Line type="monotone" dataKey="occupancy" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+              <WithRecharts fallback={null}>
+                {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer }) => (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={curveData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                      <XAxis
+                        dataKey="logL"
+                        fontSize={11}
+                        tickMargin={8}
+                        tickFormatter={(v: number) => v.toFixed(0)}
+                        label={{ value: "log ([L] / Kd)", position: "insideBottom", offset: -14, fontSize: 11 }}
+                      />
+                      <YAxis fontSize={11} width={48} domain={[0, 100]} tickFormatter={(v: number) => v.toFixed(0)} />
+                      <Tooltip
+                        formatter={(v) => [`${Number(v).toFixed(1)} %`, "Occupancy"]}
+                        labelFormatter={(l) => `log([L]/Kd) = ${l}`}
+                      />
+                      <ReferenceLine y={50} stroke="#94a3b8" strokeDasharray="4 3" />
+                      <ReferenceLine x={0} stroke="#94a3b8" strokeDasharray="4 3" />
+                      <Line type="monotone" dataKey="occupancy" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </WithRecharts>
             </div>
           </CalcSection>
 
@@ -416,25 +411,29 @@ export default function DrugReceptorBindingAffinityTool() {
             description="Bound/Free against Bound. The slope is −1/Kd and the x-intercept is Bmax."
           >
             <div className="h-56 w-full sm:h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={scatchardData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis
-                    dataKey="bound"
-                    type="number"
-                    fontSize={11}
-                    tickMargin={8}
-                    tickFormatter={(v: number) => v.toFixed(2)}
-                    label={{ value: "Bound (nM)", position: "insideBottom", offset: -14, fontSize: 11 }}
-                  />
-                  <YAxis fontSize={11} width={52} tickFormatter={(v: number) => v.toFixed(2)} />
-                  <Tooltip
-                    formatter={(v) => [Number(v).toFixed(4), "Bound / Free"]}
-                    labelFormatter={(l) => `Bound = ${l} nM`}
-                  />
-                  <Line type="monotone" dataKey="boundOverFree" stroke="#21B67A" strokeWidth={2.5} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+              <WithRecharts fallback={null}>
+                {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={scatchardData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                      <XAxis
+                        dataKey="bound"
+                        type="number"
+                        fontSize={11}
+                        tickMargin={8}
+                        tickFormatter={(v: number) => v.toFixed(2)}
+                        label={{ value: "Bound (nM)", position: "insideBottom", offset: -14, fontSize: 11 }}
+                      />
+                      <YAxis fontSize={11} width={52} tickFormatter={(v: number) => v.toFixed(2)} />
+                      <Tooltip
+                        formatter={(v) => [Number(v).toFixed(4), "Bound / Free"]}
+                        labelFormatter={(l) => `Bound = ${l} nM`}
+                      />
+                      <Line type="monotone" dataKey="boundOverFree" stroke="#21B67A" strokeWidth={2.5} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </WithRecharts>
             </div>
           </CalcSection>
         </>

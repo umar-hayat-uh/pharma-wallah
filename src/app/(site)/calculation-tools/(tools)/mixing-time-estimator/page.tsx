@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Clock } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -359,24 +351,28 @@ export default function MixingTimeEstimator() {
           description="The same vessel across a range of speeds — mixing time is inversely proportional to N."
         >
           <div className="h-56 w-full sm:h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis
-                  dataKey="speed"
-                  fontSize={11}
-                  tickMargin={8}
-                  tickFormatter={(v: number) => v.toFixed(2)}
-                  label={{ value: "Impeller speed (rps)", position: "insideBottom", offset: -14, fontSize: 11 }}
-                />
-                <YAxis fontSize={11} width={58} tickFormatter={(v: number) => v.toFixed(0)} />
-                <Tooltip
-                  formatter={(v) => [`${Number(v).toFixed(0)} s`, "Mixing time"]}
-                  labelFormatter={(l) => `N = ${Number(l).toFixed(2)} rps`}
-                />
-                <Line type="monotone" dataKey="time" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="speed"
+                      fontSize={11}
+                      tickMargin={8}
+                      tickFormatter={(v: number) => v.toFixed(2)}
+                      label={{ value: "Impeller speed (rps)", position: "insideBottom", offset: -14, fontSize: 11 }}
+                    />
+                    <YAxis fontSize={11} width={58} tickFormatter={(v: number) => v.toFixed(0)} />
+                    <Tooltip
+                      formatter={(v) => [`${Number(v).toFixed(0)} s`, "Mixing time"]}
+                      labelFormatter={(l) => `N = ${Number(l).toFixed(2)} rps`}
+                    />
+                    <Line type="monotone" dataKey="time" stroke="#1C7BD9" strokeWidth={2.5} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

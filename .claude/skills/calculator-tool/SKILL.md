@@ -101,6 +101,16 @@ generic icon if missing).
 `mobile/app/_data/tool-registry.ts` (optional `SHORT_NAME_OVERRIDES` for a long name). Forgetting
 it is not fatal — the app shows unclaimed slugs under "More Tools" — but it lands uncategorised.
 
+### 2a. Static page + metadata + lazy charts (required since 2026-11-30)
+- **Run `node scripts/generate-route-metadata.mjs`** after creating the folder. It writes the tool's
+  `layout.tsx` (metadata from `tool-index.ts`, breadcrumb JSON-LD, disclaimer, byline, nav, ad — via
+  `ToolFrame` in `calculation-tools/tool-frame.tsx`). `node --test scripts/route-metadata.test.mts` fails without it.
+  Never read `headers()`/`cookies()` in a layout: every calculator is prerendered (MEMORY 264).
+- **Never `import { … } from "recharts"` in a tool.** Pass the chart to `ChartPanel` as a render function, or wrap a
+  `ResponsiveContainer` in `<WithRecharts>` (`src/components/calculators/lazy-recharts.tsx`):
+  `{({ LineChart, Line, XAxis }) => (<LineChart …>…</LineChart>)}`. Keep the chart box's fixed height (no CLS).
+  A static import puts ~110 kB back into the tool's first load (MEMORY 271). `import type` is fine.
+
 ### 2b. Laboratory tools — build on the lab-record layer
 For any tool whose output a student writes into a lab record (yield, recovery, counts, dilutions,
 spectra), copy `(tools)/theoretical-yield-calculator/page.tsx`. The pattern:
@@ -146,7 +156,7 @@ If the tool belongs to the clinical sub-brand rather than the student catalogue,
 
 ### 4. Medical safety
 **Every tool already gets the "For educational purposes only" card** (`CalcDisclaimer`) — from
-`(tools)/layout.tsx` on the web and `mobile/app/_components/MobileShell.tsx` in the APK. Do not add
+`tool-frame.tsx` on the web and `mobile/app/_components/MobileShell.tsx` in the APK. Do not add
 it to the page, or it renders twice. Clinical dosing tools may additionally carry a data-source
 disclaimer (`src/components/MedicalDisclaimerBanner.tsx`). Show the formula and the reference so
 the number is checkable.

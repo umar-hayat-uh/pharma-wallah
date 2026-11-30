@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Activity, BarChart, GitCompare, RefreshCw, TrendingDown } from "lucide-react";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -328,42 +328,46 @@ export default function KineticsCalculator() {
                     description="Simulated plasma concentration (mg/L) at 0, 1, 2, 4, 6, 8, 12 and 24 hours."
                 >
                     <div className="-ml-2 h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={sim.rows} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis
-                                    dataKey="time"
-                                    type="number"
-                                    domain={[0, 24]}
-                                    ticks={[0, 2, 4, 6, 8, 12, 24]}
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
-                                />
-                                <YAxis
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    width={44}
-                                    label={{ value: "Conc (mg/L)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
-                                />
-                                <Tooltip
-                                    formatter={(value) => Number(value).toFixed(2)}
-                                    labelFormatter={(label) => `${label} h`}
-                                />
-                                <Legend verticalAlign="top" height={28} wrapperStyle={{ fontSize: 12 }} />
-                                {series.map((key) => (
-                                    <Line
-                                        key={key}
-                                        type="monotone"
-                                        dataKey={key}
-                                        stroke={SERIES_COLORS[key]}
-                                        strokeWidth={2}
-                                        strokeDasharray={kineticsType === "comparison" && key === "Zero-Order" ? "4 4" : undefined}
-                                        isAnimationActive={false}
+                        <WithRecharts fallback={null}>
+                          {({ CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={sim.rows} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis
+                                        dataKey="time"
+                                        type="number"
+                                        domain={[0, 24]}
+                                        ticks={[0, 2, 4, 6, 8, 12, 24]}
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
                                     />
-                                ))}
-                            </LineChart>
-                        </ResponsiveContainer>
+                                    <YAxis
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        width={44}
+                                        label={{ value: "Conc (mg/L)", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => Number(value).toFixed(2)}
+                                        labelFormatter={(label) => `${label} h`}
+                                    />
+                                    <Legend verticalAlign="top" height={28} wrapperStyle={{ fontSize: 12 }} />
+                                    {series.map((key) => (
+                                        <Line
+                                            key={key}
+                                            type="monotone"
+                                            dataKey={key}
+                                            stroke={SERIES_COLORS[key]}
+                                            strokeWidth={2}
+                                            strokeDasharray={kineticsType === "comparison" && key === "Zero-Order" ? "4 4" : undefined}
+                                            isAnimationActive={false}
+                                        />
+                                    ))}
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
 
                     <div className="overflow-x-auto">

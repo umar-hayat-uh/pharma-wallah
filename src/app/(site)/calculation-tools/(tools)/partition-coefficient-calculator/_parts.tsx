@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -315,43 +314,45 @@ export function LogDGraph({
         </div>
       }
     >
-      <ScatterChart margin={{ top: 12, right: 24, bottom: 28, left: 8 }}>
-        <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-        <XAxis
-          type="number"
-          dataKey="x"
-          domain={axes.xAxis.domain}
-          ticks={axes.xAxis.ticks}
-          tickFormatter={(v: number) => axisTick(v, axes.xAxis.ticks)}
-          tick={AXIS_TICK}
-          stroke={CHART.axis}
-          label={{ value: graph.xLabel, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-        />
-        <YAxis
-          type="number"
-          dataKey="y"
-          domain={axes.yAxis.domain}
-          ticks={axes.yAxis.ticks}
-          tickFormatter={(v: number) => axisTick(v, axes.yAxis.ticks)}
-          tick={AXIS_TICK}
-          stroke={CHART.axis}
-          width={56}
-          label={{ value: "log D", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-        />
-        <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
-        {fit && (
-          <Scatter
-            name="Regression line"
-            data={axes.line}
-            line={{ stroke: CHART.line, strokeWidth: 2 }}
-            shape={() => <g />}
-            legendType="none"
-            isAnimationActive={false}
+      {({ CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis }) => (
+        <ScatterChart margin={{ top: 12, right: 24, bottom: 28, left: 8 }}>
+          <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+          <XAxis
+            type="number"
+            dataKey="x"
+            domain={axes.xAxis.domain}
+            ticks={axes.xAxis.ticks}
+            tickFormatter={(v: number) => axisTick(v, axes.xAxis.ticks)}
+            tick={AXIS_TICK}
+            stroke={CHART.axis}
+            label={{ value: graph.xLabel, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
           />
-        )}
-        <Scatter name="Group log D" data={groupPoints} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
-        <Scatter name="Average log D per pH" data={averagePoints} fill={CHART.accent} shape="diamond" isAnimationActive={false} />
-      </ScatterChart>
+          <YAxis
+            type="number"
+            dataKey="y"
+            domain={axes.yAxis.domain}
+            ticks={axes.yAxis.ticks}
+            tickFormatter={(v: number) => axisTick(v, axes.yAxis.ticks)}
+            tick={AXIS_TICK}
+            stroke={CHART.axis}
+            width={56}
+            label={{ value: "log D", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+          />
+          <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
+          {fit && (
+            <Scatter
+              name="Regression line"
+              data={axes.line}
+              line={{ stroke: CHART.line, strokeWidth: 2 }}
+              shape={() => <g />}
+              legendType="none"
+              isAnimationActive={false}
+            />
+          )}
+          <Scatter name="Group log D" data={groupPoints} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
+          <Scatter name="Average log D per pH" data={averagePoints} fill={CHART.accent} shape="diamond" isAnimationActive={false} />
+        </ScatterChart>
+      )}
     </ChartPanel>
   );
 }

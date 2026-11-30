@@ -147,3 +147,19 @@ export async function readLeaderboard(limit: number, code: string | null): Promi
   }
   return { ...shared, rows: shared.rows.slice(0, limit), you };
 }
+
+/**
+ * The shared board read straight from Postgres, without the Redis layer — for
+ * the prerendered home page (2026-11-30). Upstash's client fetches with
+ * `cache: "no-store"`, and in Next 14 a no-store fetch during a static
+ * regeneration turns the page dynamic even inside unstable_cache (measured: the
+ * build logged "Dynamic server usage: no-store fetch … /"). The home page wraps
+ * this in its own 30 s unstable_cache instead, so it costs at most two small
+ * Postgres reads per 30 s, whatever the traffic.
+ */
+export async function readLeaderboardForHome(limit: number): Promise<LeaderboardPayload | null> {
+  const size = CACHED_LIMITS.find((l) => l >= limit) ?? 100;
+  const shared = await readShared(size);
+  if (!shared) return null;
+  return { ...shared, rows: shared.rows.slice(0, limit), you: null };
+}

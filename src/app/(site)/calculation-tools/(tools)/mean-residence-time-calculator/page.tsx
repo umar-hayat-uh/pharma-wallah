@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { RefreshCw, Timer } from "lucide-react";
-import {
-    CartesianGrid,
-    Line,
-    LineChart,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -203,20 +195,24 @@ export default function MeanResidenceTimeCalculator() {
                 description="Blue is the concentration curve C(t). Green is t × C(t) — AUMC is the area beneath it."
             >
                 <div className="h-52 -ml-2">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={CONCEPT_DATA}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                            <XAxis
-                                dataKey="time"
-                                tick={{ fontSize: 11 }}
-                                stroke="hsl(var(--muted-foreground))"
-                            />
-                            <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                            <Tooltip />
-                            <Line type="monotone" dataKey="c" stroke="#2563EB" dot={false} name="C(t)" />
-                            <Line type="monotone" dataKey="t" stroke="#16A34A" dot={false} name="t × C(t)" />
-                        </LineChart>
-                    </ResponsiveContainer>
+                    <WithRecharts fallback={null}>
+                      {({ CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={CONCEPT_DATA}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis
+                                    dataKey="time"
+                                    tick={{ fontSize: 11 }}
+                                    stroke="hsl(var(--muted-foreground))"
+                                />
+                                <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                                <Tooltip />
+                                <Line type="monotone" dataKey="c" stroke="#2563EB" dot={false} name="C(t)" />
+                                <Line type="monotone" dataKey="t" stroke="#16A34A" dot={false} name="t × C(t)" />
+                            </LineChart>
+                        </ResponsiveContainer>
+                      )}
+                    </WithRecharts>
                 </div>
             </CalcSection>
 

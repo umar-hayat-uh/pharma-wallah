@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { AdminGate } from "@/components/battle-royale/admin/AdminGate";
 import { AdminShell } from "@/components/battle-royale/admin/AdminShell";
 import { getBattleAdmin } from "@/lib/battle-royale/server";
+import { ADMIN_METADATA } from "./admin-metadata";
+import { routeMetadata } from "@/lib/route-metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Admin — Battle Royale | PharmaWallah",
-  robots: { index: false, follow: false },
-};
+// The admin's per-path metadata with the admin title and robots on top — what
+// the root layout's per-request metadata plus this layout used to give it.
+export const metadata: Metadata = { ...routeMetadata("/battle-royale/admin"), ...ADMIN_METADATA };
 
 /*
  * The admin's frame. This check decides what is DRAWN; it is not the

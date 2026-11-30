@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Percent, RefreshCw } from "lucide-react";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -281,25 +281,29 @@ export default function PercentPurityCalculator() {
       {result && (
         <CalcSection title="Composition">
           <div className="h-52 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart margin={{ top: 10, right: 30, left: 30, bottom: 10 }}>
-                <Pie
-                  data={pieData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={60}
-                  label={({ name, percent = 0 }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  labelLine={false}
-                >
-                  {pieData.map((entry, idx) => (
-                    <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ PieChart, Pie, Cell, ResponsiveContainer, Tooltip }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart margin={{ top: 10, right: 30, left: 30, bottom: 10 }}>
+                    <Pie
+                      data={pieData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={60}
+                      label={({ name, percent = 0 }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      labelLine={false}
+                    >
+                      {pieData.map((entry, idx) => (
+                        <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
           {result.purity > 100 && (
             <p className="text-xs text-muted-foreground">

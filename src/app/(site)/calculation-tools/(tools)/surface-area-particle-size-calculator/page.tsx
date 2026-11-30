@@ -2,16 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Grid3x3, Layers, Plus, RefreshCw, Target, Trash2 } from "lucide-react";
-import {
-    CartesianGrid,
-    Line,
-    LineChart,
-    ReferenceLine,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -411,45 +402,49 @@ export default function SurfaceAreaParticleSizeCalculator() {
                     description="Cumulative % finer than each size. Dashed lines mark 10%, 50% and 90%."
                 >
                     <div className="h-64 w-full sm:h-72">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={chartData} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis
-                                    dataKey="size"
-                                    type="number"
-                                    scale="log"
-                                    domain={[1, chartMax]}
-                                    ticks={[1, 10, 100, 1000].filter((tick) => tick <= chartMax)}
-                                    allowDataOverflow
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "Size (μm, log scale)", position: "insideBottom", offset: -8, fontSize: 11 }}
-                                />
-                                <YAxis
-                                    domain={[0, 100]}
-                                    ticks={[0, 25, 50, 75, 100]}
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    width={44}
-                                    label={{ value: "% finer", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
-                                />
-                                <Tooltip
-                                    formatter={(value) => [`${Number(value).toFixed(1)}%`, "Cumulative finer"]}
-                                    labelFormatter={(label) => `${label} μm`}
-                                />
-                                {[10, 50, 90].map((y) => (
-                                    <ReferenceLine key={y} y={y} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />
-                                ))}
-                                <Line
-                                    type="linear"
-                                    dataKey="passing"
-                                    stroke="#2563EB"
-                                    strokeWidth={2}
-                                    dot={{ r: 3 }}
-                                    isAnimationActive={false}
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={chartData} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis
+                                        dataKey="size"
+                                        type="number"
+                                        scale="log"
+                                        domain={[1, chartMax]}
+                                        ticks={[1, 10, 100, 1000].filter((tick) => tick <= chartMax)}
+                                        allowDataOverflow
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "Size (μm, log scale)", position: "insideBottom", offset: -8, fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        domain={[0, 100]}
+                                        ticks={[0, 25, 50, 75, 100]}
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        width={44}
+                                        label={{ value: "% finer", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => [`${Number(value).toFixed(1)}%`, "Cumulative finer"]}
+                                        labelFormatter={(label) => `${label} μm`}
+                                    />
+                                    {[10, 50, 90].map((y) => (
+                                        <ReferenceLine key={y} y={y} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />
+                                    ))}
+                                    <Line
+                                        type="linear"
+                                        dataKey="passing"
+                                        stroke="#2563EB"
+                                        strokeWidth={2}
+                                        dot={{ r: 3 }}
+                                        isAnimationActive={false}
+                                    />
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                     <p className="text-xs text-muted-foreground">Sizes below 1 μm (such as the pan) are drawn at 1 μm.</p>
                 </CalcSection>

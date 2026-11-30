@@ -1,8 +1,45 @@
 import { NextResponse } from "next/server";
+import { checkLimit, clientIp, histologyMarkerLimiter } from "@/lib/rateLimit";
+
+/*
+ * Hardening added 2026-11-30 (performance phase 1). The response shape is
+ * unchanged — every path still answers 200 with { semanticScore, feedback,
+ * matchedConcepts, missedConcepts, examinerNote }, which is what the pathology
+ * test (spotting/pathology/test) reads.
+ *
+ * - The body is type-checked and clamped (lengths below), so the prompt built
+ *   from it has a bounded size.
+ * - Gemini is called only within the per-IP limit (src/lib/rateLimit.ts) and
+ *   with a deadline. Over the limit, on timeout, or when Gemini refuses (its
+ *   free-tier quota is 5 requests a minute for the whole project), the answer
+ *   is marked by the offline synonym marker below — the same fallback the route
+ *   always used when Gemini failed. The student never loses a mark to it.
+ */
+const MAX_TITLE = 200;
+const MAX_POINTS = 4000;
+const MAX_LIST_ITEMS = 40;
+const MAX_ITEM_CHARS = 500;
+const GEMINI_DEADLINE_MS = 15_000;
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const strList = (v: unknown) =>
+    Array.isArray(v)
+        ? v.filter((x): x is string => typeof x === "string").slice(0, MAX_LIST_ITEMS).map((x) => x.slice(0, MAX_ITEM_CHARS))
+        : [];
 
 export async function POST(req: Request) {
     try {
-        const { slideTitle, expectedDefinition, keyFeatures, studentPoints, studentPins } = await req.json();
+        const body = await req.json();
+        const slideTitle = str(body?.slideTitle, MAX_TITLE);
+        const expectedDefinition = strList(body?.expectedDefinition);
+        const keyFeatures = strList(body?.keyFeatures);
+        const studentPoints = str(body?.studentPoints, MAX_POINTS);
+        const studentPins = Array.isArray(body?.studentPins)
+            ? body.studentPins
+                  .slice(0, MAX_LIST_ITEMS)
+                  .map((p: unknown) => ({ label: str((p as { label?: unknown } | null)?.label, MAX_ITEM_CHARS) }))
+                  .filter((p: { label: string }) => p.label)
+            : [];
 
         if (!studentPoints || !studentPoints.trim()) {
             return NextResponse.json({
@@ -20,7 +57,11 @@ export async function POST(req: Request) {
         const apiKey = process.env.GEMINI_API_KEY;
 
         // ── 1. If Gemini API Key exists, call Gemini AI ───────────────────────
-        if (apiKey) {
+        // Within the per-IP limit only; over it, the offline marker below answers.
+        const withinLimit = apiKey
+            ? (await checkLimit(histologyMarkerLimiter, clientIp(req.headers))).success
+            : false;
+        if (apiKey && withinLimit) {
             const prompt = `
 You are a senior Pathology Professor and viva examiner.
 Evaluate a medical student's written points of recognition for a histology practical slide.
@@ -35,7 +76,7 @@ Student's Written Observations:
 "${studentPoints}"
 
 Student's Pinned Slide Landmarks:
-${studentPins?.map((p: any) => `- ${p.label}`).join("\n") || "None"}
+${studentPins.map((p: { label: string }) => `- ${p.label}`).join("\n") || "None"}
 
 CRITICAL EVALUATION RULES:
 1. Do NOT penalize for phrasing or word-for-word differences. Recognize medical synonyms and informal morphological descriptions:
@@ -59,25 +100,35 @@ Return ONLY a valid JSON response with this exact structure:
 }
 `;
 
-            const response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        generationConfig: { responseMimeType: "application/json" },
-                    }),
-                }
-            );
+            // A timeout, network error or unparseable answer falls through to
+            // the offline marker rather than to the outer catch's fixed 65.
+            try {
+                const response = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            generationConfig: { responseMimeType: "application/json" },
+                        }),
+                        signal: AbortSignal.timeout(GEMINI_DEADLINE_MS),
+                    }
+                );
 
-            if (response.ok) {
-                const raw = await response.json();
-                const textContent = raw.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (textContent) {
-                    const parsed = JSON.parse(textContent);
-                    return NextResponse.json(parsed);
+                if (response.ok) {
+                    const raw = await response.json();
+                    const textContent = raw.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (textContent) {
+                        const parsed = JSON.parse(textContent);
+                        return NextResponse.json(parsed);
+                    }
+                } else {
+                    // 429 = Gemini's project-wide quota; the offline marker answers.
+                    console.warn(`Histology marker: Gemini answered ${response.status}; using the offline marker.`);
                 }
+            } catch (err) {
+                console.warn("Histology marker: Gemini call failed; using the offline marker.", err);
             }
         }
 

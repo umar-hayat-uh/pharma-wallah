@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { LineChart, Plus, RefreshCw, Trash2, Zap } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -526,38 +526,42 @@ export default function AUCCalculator() {
             {method === "trapezoidal" && trapezoid && (
                 <CalcSection title="Concentration–time profile" description={`Concentration (${concUnit}) against time (h), sorted by time.`}>
                     <div className="-ml-2 h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={trapezoid.sortedPoints} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis
-                                    dataKey="time"
-                                    type="number"
-                                    domain={["dataMin", "dataMax"]}
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
-                                />
-                                <YAxis
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    width={44}
-                                    label={{ value: `Conc (${concUnit})`, angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
-                                />
-                                <Tooltip
-                                    formatter={(value) => [`${value} ${concUnit}`, "Concentration"]}
-                                    labelFormatter={(label) => `${label} h`}
-                                />
-                                <Area
-                                    type="linear"
-                                    dataKey="concentration"
-                                    stroke="#2563EB"
-                                    fill="#2563EB"
-                                    fillOpacity={0.15}
-                                    strokeWidth={2}
-                                    isAnimationActive={false}
-                                />
-                            </AreaChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={trapezoid.sortedPoints} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis
+                                        dataKey="time"
+                                        type="number"
+                                        domain={["dataMin", "dataMax"]}
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        width={44}
+                                        label={{ value: `Conc (${concUnit})`, angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => [`${value} ${concUnit}`, "Concentration"]}
+                                        labelFormatter={(label) => `${label} h`}
+                                    />
+                                    <Area
+                                        type="linear"
+                                        dataKey="concentration"
+                                        stroke="#2563EB"
+                                        fill="#2563EB"
+                                        fillOpacity={0.15}
+                                        strokeWidth={2}
+                                        isAnimationActive={false}
+                                    />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                 </CalcSection>
             )}

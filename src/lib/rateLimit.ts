@@ -2,11 +2,21 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { redis } from "./redis";
 
+/**
+ * Upstash's per-limiter analytics, OFF unless UPSTASH_RATELIMIT_ANALYTICS=1
+ * (2026-11-30, performance Phase 3). Nothing in this app reads them — they
+ * only feed the Upstash console — but with them on, every limit check also
+ * schedules analytics writes: more billed Redis commands per request, and on
+ * serverless they need a `waitUntil` this code never calls, so they could be
+ * cut off anyway. Set the variable to get the console charts back.
+ */
+export const RATE_LIMIT_ANALYTICS = process.env.UPSTASH_RATELIMIT_ANALYTICS === "1";
+
 export const progressReadLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(20, "10 s"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:progress:read",
     })
   : null;
@@ -15,7 +25,7 @@ export const progressWriteLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(10, "10 s"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:progress:write",
     })
   : null;
@@ -48,7 +58,7 @@ export const drugSearchLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(40, "10 s"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:drugs:search",
     })
   : null;
@@ -63,7 +73,7 @@ export const communityWriteLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(12, "60 s"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:community:write",
     })
   : null;
@@ -77,7 +87,7 @@ export const communityVoteLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(60, "60 s"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:community:vote",
     })
   : null;
@@ -90,7 +100,7 @@ export const communityReadLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(60, "10 s"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:community:read",
     })
   : null;
@@ -104,7 +114,7 @@ export const contactLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(5, "10 m"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:contact",
     })
   : null;
@@ -118,7 +128,7 @@ export const osteologyLimiter = redis
   ? new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(90, "60 s"),
-      analytics: true,
+      analytics: RATE_LIMIT_ANALYTICS,
       prefix: "ratelimit:osteology",
     })
   : null;
@@ -130,7 +140,7 @@ export const osteologyLimiter = redis
  */
 const brLimiter = (tokens: number, window: Parameters<typeof Ratelimit.slidingWindow>[1], name: string) =>
   redis
-    ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(tokens, window), analytics: true, prefix: `ratelimit:br:${name}` })
+    ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(tokens, window), analytics: RATE_LIMIT_ANALYTICS, prefix: `ratelimit:br:${name}` })
     : null;
 
 /** Online registration — each accepted request sends an email. Per IP. */
@@ -152,3 +162,52 @@ export const brLookupLimiter = brLimiter(60, "60 s", "lookup");
 export const brLeaderboardLimiter = brLimiter(60, "60 s", "leaderboard");
 /** Admin writes, including email sends. Per admin user id. */
 export const brAdminLimiter = brLimiter(120, "60 s", "admin");
+
+/*
+ * ── The three Gemini vision/marking routes (2026-11-30, performance phase 1) ──
+ *
+ * /api/prescription-reader-v2, /api/evaluate-histology and /api/scan-colonies
+ * were open to the anonymous internet with no limit at all, on a Gemini key
+ * whose free tier allows 5 requests per minute FOR THE WHOLE PROJECT (CLAUDE.md
+ * Known Issue 0c). One script could take the key's quota away from the AI Guide
+ * and every other student. The numbers below are per IP and deliberately
+ * generous: a real student never reaches them (one prescription photo, one
+ * colony plate or one slide at a time, with a person reading the result in
+ * between), and several students on one campus connection share an IP. Google's
+ * own 5/min ceiling binds long before these do. They exist to stop a loop, not
+ * to ration a student.
+ *
+ * `analytics: false` on purpose: nothing reads Upstash's analytics, and with it
+ * on every limit() call also writes an analytics record.
+ */
+const aiLimiter = (tokens: number, window: Parameters<typeof Ratelimit.slidingWindow>[1], name: string) =>
+  redis
+    ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(tokens, window), analytics: false, prefix: `ratelimit:ai:${name}` })
+    : null;
+
+/** One Gemini vision call per prescription photo. Per IP. */
+export const prescriptionReaderLimiter = aiLimiter(10, "10 m", "prescription");
+/**
+ * One Gemini call per slide answered in the pathology spotting test. Per IP.
+ * Over the limit the route marks the answer with its offline marker instead of
+ * refusing, so a student never loses a mark to the limiter.
+ */
+export const histologyMarkerLimiter = aiLimiter(30, "10 m", "histology");
+/**
+ * Colony counting by photo. The website counts colonies on the device since
+ * 2026-09-16; only Android app v1.0–1.2 still call this route. Per IP.
+ */
+export const colonyScanLimiter = aiLimiter(10, "10 m", "colonies");
+
+/**
+ * The caller's IP for per-IP limits. Prefers the header the HOST sets and a
+ * visitor cannot forge — Netlify's `x-nf-client-connection-ip`, then the
+ * `x-real-ip` Vercel sets — over the first `x-forwarded-for` entry, which a
+ * client can prepend its own value to and so walk around a per-IP limit.
+ */
+export function clientIp(headers: Headers): string {
+  const trusted = headers.get("x-nf-client-connection-ip") ?? headers.get("x-real-ip");
+  if (trusted?.trim()) return trusted.trim();
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || "unknown";
+}

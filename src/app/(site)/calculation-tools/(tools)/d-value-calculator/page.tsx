@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Beaker, RefreshCw } from "lucide-react";
-import {
-    CartesianGrid,
-    Line,
-    LineChart,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -241,27 +233,31 @@ export default function DValueCalculator() {
                         description="First-order death makes this a straight line on a log scale — one D-value per decade."
                     >
                         <div className="h-56 -ml-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={result.curve}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                    <XAxis
-                                        dataKey="time"
-                                        tick={{ fontSize: 11 }}
-                                        stroke="hsl(var(--muted-foreground))"
-                                        label={{ value: "Minutes", position: "insideBottom", offset: -4, fontSize: 11 }}
-                                    />
-                                    <YAxis
-                                        tick={{ fontSize: 11 }}
-                                        stroke="hsl(var(--muted-foreground))"
-                                        label={{ value: "log₁₀ CFU", angle: -90, position: "insideLeft", fontSize: 11 }}
-                                    />
-                                    <Tooltip
-                                        formatter={(value) => [Number(value).toFixed(2), "log₁₀ CFU"]}
-                                        labelFormatter={(label) => `${label} min`}
-                                    />
-                                    <Line type="monotone" dataKey="logCount" stroke="#2563EB" dot={false} />
-                                </LineChart>
-                            </ResponsiveContainer>
+                            <WithRecharts fallback={null}>
+                              {({ CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={result.curve}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                        <XAxis
+                                            dataKey="time"
+                                            tick={{ fontSize: 11 }}
+                                            stroke="hsl(var(--muted-foreground))"
+                                            label={{ value: "Minutes", position: "insideBottom", offset: -4, fontSize: 11 }}
+                                        />
+                                        <YAxis
+                                            tick={{ fontSize: 11 }}
+                                            stroke="hsl(var(--muted-foreground))"
+                                            label={{ value: "log₁₀ CFU", angle: -90, position: "insideLeft", fontSize: 11 }}
+                                        />
+                                        <Tooltip
+                                            formatter={(value) => [Number(value).toFixed(2), "log₁₀ CFU"]}
+                                            labelFormatter={(label) => `${label} min`}
+                                        />
+                                        <Line type="monotone" dataKey="logCount" stroke="#2563EB" dot={false} />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                              )}
+                            </WithRecharts>
                         </div>
                     </CalcSection>
                 </>

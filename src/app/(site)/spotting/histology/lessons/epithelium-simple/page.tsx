@@ -61,7 +61,7 @@ const THEORY = (
       </figure>
       <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
         <img
-          src="/images/spotting/histology/pseudo.png"
+          src="/images/spotting/histology/pseudo.webp"
           alt="Pseudostratified columnar epithelium"
           className="w-full h-auto rounded-lg shadow-sm"
         />

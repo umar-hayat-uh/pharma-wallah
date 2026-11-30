@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState } from "react";
 import { GitCompare, ListChecks, TrendingUp } from "lucide-react";
-import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -565,44 +564,46 @@ export default function CumulativeDrugReleaseCalculatorPage() {
                     </div>
                   }
                 >
-                  <LineChart data={chart.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: "Time (min)", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.yAxis.domain}
-                      ticks={chart.yAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={56}
-                      label={{ value: chart.axisLabel, angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
-                    {chart.series.map((s) => (
-                      <Line
-                        key={s.key}
-                        type="linear"
-                        dataKey={s.key}
-                        name={s.name}
-                        stroke={s.color}
-                        strokeWidth={2.2}
-                        strokeDasharray={s.dashed ? "6 4" : undefined}
-                        dot={{ r: 3.5, fill: s.color, stroke: "#fff", strokeWidth: 1.5 }}
-                        activeDot={{ r: 5 }}
-                        isAnimationActive={false}
+                  {({ CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis }) => (
+                    <LineChart data={chart.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="x"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: "Time (min)", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
                       />
-                    ))}
-                  </LineChart>
+                      <YAxis
+                        type="number"
+                        domain={chart.yAxis.domain}
+                        ticks={chart.yAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.yAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={56}
+                        label={{ value: chart.axisLabel, angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
+                      {chart.series.map((s) => (
+                        <Line
+                          key={s.key}
+                          type="linear"
+                          dataKey={s.key}
+                          name={s.name}
+                          stroke={s.color}
+                          strokeWidth={2.2}
+                          strokeDasharray={s.dashed ? "6 4" : undefined}
+                          dot={{ r: 3.5, fill: s.color, stroke: "#fff", strokeWidth: 1.5 }}
+                          activeDot={{ r: 5 }}
+                          isAnimationActive={false}
+                        />
+                      ))}
+                    </LineChart>
+                  )}
                 </ChartPanel>
               </TabsContent>
             </Tabs>

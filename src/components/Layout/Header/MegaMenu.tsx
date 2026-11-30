@@ -24,6 +24,15 @@ import { cn } from "@/lib/utils";
 import { BRAND_SURFACE } from "@/components/page-kit/brand";
 
 /*
+ * prefetch={false} on every site-chrome link (2026-11-30, performance Phase 4).
+ * Since the pages became static, Next prefetches a visible link's WHOLE page
+ * payload plus its JavaScript, not the ~1 KB loading stub it fetched while
+ * every page was dynamic: measured 9 prefetches / 129 KB of RSC data on a phone
+ * opening /about-us, before anything was tapped. Desktop still prefetches on
+ * hover; a tap fetches the static page from the CDN.
+ */
+
+/*
  * The desktop navigation.
  *
  * Built on Radix's NavigationMenu (via shadcn/ui) rather than the hand-rolled
@@ -73,7 +82,7 @@ const FOOTER_LINKS: Record<string, { label: string; href: string }[]> = {
 function FeaturedTile({ item }: { item: (typeof FEATURED)[string] }) {
   return (
     <NavigationMenuLink asChild>
-      <Link
+      <Link prefetch={false}
         href={item.href}
         // The brand surface (40% scrim over blue→green, white/90 ≈ 5:1) — the
         // user's 2026-09-13 rule replaced the ink tile. Still no blurred orb.
@@ -128,7 +137,7 @@ function MenuCard({ label, href }: { label: string; href: string }) {
   };
   return (
     <NavigationMenuLink asChild>
-      <Link
+      <Link prefetch={false}
         href={href}
         className="group relative flex items-start gap-3 overflow-hidden rounded-xl p-2.5 transition-colors duration-300 ease-out-expo hover:bg-slate-100/70 focus-visible:bg-slate-100/70"
       >
@@ -178,7 +187,7 @@ export default function MegaMenu({
             return (
               <NavigationMenuItem key={item.label}>
                 <NavigationMenuLink asChild>
-                  <Link
+                  <Link prefetch={false}
                     href={item.href}
                     className={cn(
                       navigationMenuTriggerStyle(),
@@ -221,7 +230,7 @@ export default function MegaMenu({
                       </span>
                       {footer.map((f) => (
                         <NavigationMenuLink asChild key={f.href}>
-                          <Link
+                          <Link prefetch={false}
                             href={f.href}
                             className="rounded-full px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-slate-950"
                           >

@@ -37,7 +37,10 @@ const nextConfig = {
     // Never ship these inside the server function (2026-11-04, Netlify's upload
     // limit). public/ is served by the CDN, never read by server code. sharp's
     // native libvips (two copies, 33 MB) is only for Next's image optimiser,
-    // which is off (`images.unoptimized`) — Netlify's image CDN does that job.
+    // which is off (`images.unoptimized`). Nothing resizes images on the way to
+    // the browser — not Netlify either, since `unoptimized` bypasses its image
+    // CDN — so large images are pre-sized into .webp siblings by
+    // scripts/optimize-images.mjs (2026-11-30) and the code points at those.
     outputFileTracingExcludes: {
       "*": [
         "public/**/*",
@@ -47,6 +50,17 @@ const nextConfig = {
         "node_modules/.pnpm/@img+*/**/*",
       ],
     },
+  },
+
+  // konva's Node entry (index-node.js) requires the native `canvas` package,
+  // and webpack follows that while compiling the server bundle of the snake
+  // game page — although konva never runs on the server there (GameCanvas
+  // loads it with `ssr: false`). Until 2026-11-30 `canvas` (node-canvas, a
+  // native module) was a dependency only to satisfy that; it is now resolved
+  // to nothing for the server build instead, the fix react-konva documents.
+  webpack(config, { isServer }) {
+    if (isServer) config.resolve.alias = { ...config.resolve.alias, canvas: false };
+    return config;
   },
 
   async headers() {

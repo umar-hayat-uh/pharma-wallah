@@ -48,7 +48,7 @@ a prescription reader, and a PWA shell.
 | `framer-motion` | **11.18.2** | Animation on nearly every page |
 | `lucide-react` | 0.575.x | The icon library. `@iconify/react` also present but marginal |
 | `recharts` / `three` / `konva` | 3.7.0 / 0.185.1 / 9.3.22 | Charts / molecule viewer / canvas simulations |
-| `next-auth` | 4.24.13 | **Installed but never imported — dead dependency.** Auth is Supabase |
+| ~~`next-auth`~~ | removed 2026-11-30 | Was installed but never imported (with 28 other unused packages, `docs/performance/PHASES_2-6.md` §5). Auth is Supabase |
 | `@capacitor/core` / `cli` / `android` / `ios` | **8.5.2** | Wraps `mobile/out` as an offline Android **and iOS** app. iOS uses the SPM template, so `cap add`/`cap sync ios` run on Linux; only compiling needs Xcode |
 | `@capacitor/share` / `filesystem` / `keyboard` | **8.0.2** / **8.1.3** / **8.0.5** | Added 2026-09-22 (user choice). Share sheet for the lab-record card, and the iOS keyboard accessory bar. Both apps only — the website never loads them |
 | `openchemlib` | **9.25.0** | Added 2026-09-16 (user choice). Cheminformatics for `/molecular-lab` only: SMILES/MOL parsing, 2D layout, 3D conformers + MMFF94, MCS. Lazy, in a Web Worker (§6 rule 18) |
@@ -76,6 +76,9 @@ node --test scripts/stability-kinetics.test.mts                        # 26 unit
 node --test scripts/virtual-labs.test.mts                              # 65 unit tests, Virtual Labs (engine, equipment gate/bypass, modes, science, 4 scripted runs, manifest)
 node --test scripts/osteology.test.mts                                 # 17 unit tests, Osteology Lab (content, assets, questions, token)
 node --test scripts/pharmaceutics-lab.test.mts                         # 9 unit tests, Pharmaceutics lab science + RoboPharma sync
+node --test scripts/progress-batch.test.mts scripts/consent.test.mts scripts/route-metadata.test.mts scripts/preview-images.test.mts  # 23 (2026-11-30, performance)
+node scripts/generate-route-metadata.mjs  # REQUIRED after adding/removing a page: writes its metadata layout (static rendering)
+node scripts/optimize-images.mjs          # WebP siblings for course previews + large spotting slides (images are not optimised at runtime)
 node scripts/build-molecule-library.mts   # regenerate the Molecular Lab library from PubChem (network)
 ```
 
@@ -298,6 +301,15 @@ These are conventions **observed in the code**, not aspirations.
   and `ListAgents`, and announce which shared files you are taking, before editing one.
 
 ### Recently Completed
+- **Performance Phases 2–6 (2026-11-30, uncommitted, session `pharma-wallah-b1`)** — 0 → **307 prerendered pages**
+  with every route's SEO head identical (319 URLs × 2 hosts diffed); recharts lazy on all chart calculators (median
+  first load 289 → 176 kB); course previews and spotting slides as WebP (Physical Pharmacy page 32 MB → 0.4 MB);
+  AMR explorer 9 → 3 requests; bulk progress writes; 29 unused packages and 49 dead files removed; node_modules
+  re-synced to the lockfile (owner-approved). Report: `docs/performance/PHASES_2-6.md`. See §8.
+- **Performance audit + Phase 1 (2026-11-30, branch `performance/phase-1-optimization`, not committed/deployed)** —
+  narrower middleware, consent geo fixed for Netlify, Vercel scripts out, AdSense lazy, clinical chrome split, Gemini
+  routes limited, CDN caching on public APIs, openFDA budget, debounced autocomplete, PDF libs on click. Root-layout JS
+  258 → 211 KB gz. **The live site is down (`usage_exceeded`, Known Issue 24).** See §8.
 - **Brand film ad-10 (2026-11-28)** — "The Future of Pharmacy Learning", 60 s, 1920×1080: eight scenes over a
   three.js world, real captures of the live site, an original score. Source outside the repo; the MP4 is also in the
   gitignored `public/videos/`. **The sound has not been listened to.** See §8.
@@ -576,6 +588,13 @@ exact steps — the content is already written and sits in `content/`, so this c
 existing dead assets into working pages at the lowest risk-per-value ratio in the repo.
 
 ### Known Issues
+24. **The live site is down: Netlify answers `503 {"error":"usage_exceeded"}` on every URL (seen 2026-11-30).**
+    **Code side addressed (uncommitted, 2026-11-30, Phases 2–6):** 307 pages are now prerendered (was 0) — the root
+    layout no longer reads the request; see the §8 entry and `docs/performance/PHASES_2-6.md`. Takes effect on deploy.
+    The plan's usage ran out; only the Netlify billing page says which meter. Code can lower future use (ROADMAP
+    Phase 4.4) but cannot bring the site back. Root cause on the code side: **0 pages are prerendered** — the root
+    layout reads `headers()`/`cookies()` (metadata from `x-pathname`, clinical host, consent), so every page view is a
+    function run (F13, needs owner approval). `clinical.pharmawallah.com` also answers a Netlify 404 (domain not attached).
 22. **AdSense re-review needs owner steps the code cannot do (2026-09-23).** (a) Deploy. ~~(b) apex → www redirect was a 307~~ — **fixed 2026-09-24**, now 308.
     (c) Submit `https://www.pharmawallah.com/sitemap.xml` in Google Search Console and wait for a
     recrawl before requesting review. (d) **Replicated content** (Publisher Policies): `/encyclopedia`
@@ -695,7 +714,7 @@ existing dead assets into working pages at the lowest risk-per-value ratio in th
     licence. Nothing in the repo records which licence the `pharmacopedia` import is under. **Owner
     decision** — check before monetising those pages.
 
-17. **`POST /api/scan-colonies` is an orphaned, unauthenticated, un-rate-limited Gemini endpoint.**
+17. **`POST /api/scan-colonies` is an orphaned, unauthenticated Gemini endpoint** — rate-limited per IP since 2026-11-30 (10 per 10 min, with a size check and deadline), so the money exposure is bounded; the delete-or-keep decision below still stands.
     Since 2026-09-16 the CFU tool counts colonies on the device and nothing on the site calls it — but
     APK v1.0–1.2 already installed on phones still do. Anyone can spend the Gemini key through it.
     **Owner decision:** delete it (old apps' scan button then fails with an error message; their manual
@@ -736,7 +755,7 @@ existing dead assets into working pages at the lowest risk-per-value ratio in th
   `team-members.tsx`, `physiology-data.ts`, `biochemistry-data.ts`, `contex/ToasetContex.tsx`,
   `mcq-data/*.ts`. Only `semester-data`, `team-members`, and `mcq-data/*` are actually imported —
   `calculators.tsx` (419 lines), `data.tsx`, `physiology-data.ts`, `biochemistry-data.ts` are dead.
-- **Dead dependencies**: `next-auth`, `next-cloudinary`, `next-mdx-remote` — zero importers.
+- ~~**Dead dependencies**~~ — **removed 2026-11-30** (29 packages, incl. `next-auth`, `next-cloudinary`, `next-mdx-remote`).
 - **Temporary PWA teardown files**: `public/sw.js` (self-destructing worker),
   `src/components/ServiceWorkerCleanup.tsx`, and the now-unreferenced `public/manifest.json`.
   Delete all three once traffic has cycled through a release or two.
@@ -768,6 +787,94 @@ existing dead assets into working pages at the lowest risk-per-value ratio in th
 
 > Newest first. Never paste source code here. Archive entries older than ~10 into
 > `.claude/history/YYYY-MM.md`.
+
+### 2026-11-30 — Performance Phases 2–6: static rendering, images, lazy charts, backend, dependency cleanup
+
+"Follow protocol" + the owner's master optimisation brief (Phases 2–6; Phase 1 done in the same tree by session
+`pharma-wallah-76` — coordinated file ownership by message). Owner decisions taken mid-task: generated per-route
+metadata layouts; consent decided in the browser by cookie; clinical host keeps its URLs (navbar swapped
+client-side); reinstall node_modules from the lockfile. Full report: `docs/performance/PHASES_2-6.md`.
+
+**Completed**
+- Static rendering: root layout, home page and tools layout no longer read the request → **307 HTML pages
+  prerendered** (was 0). `routeMetadata()` + `scripts/generate-route-metadata.mjs` (229 generated layouts — 106 calculators + 123 other pages — test-guarded);
+  `ToolFrame`; clinical `/` = middleware rewrite; `pw_consent_region` cookie + inline loader + `ConsentGate`;
+  MCQ bank `generateStaticParams`; home ISR 300 s with a Redis-free podium read.
+- Images: `scripts/optimize-images.mjs` — preview WebP + thumbs (83 sources), spotting slides > 300 KB (48, 30.2 → 12.6 MB).
+- Recharts lazy on 38 calculator files (`lazy-recharts.tsx`, `ChartPanel` render functions).
+- Home: low-end/Save-Data devices get the reduced-motion page before first paint (`isLiteDevice`).
+- Header/footer links `prefetch={false}` (static pages made visible-link prefetch fetch whole pages).
+- Backend: bulk `applyProgressEvents`; awaited progress cache write; comments single query + validation + shared
+  limiter + lazy fetch; AMR `view=dashboard` + `q` sanitising; limiter analytics opt-in; `/api/autocomplete` removed.
+- Dependencies: 29 removed (`canvas` aliased away for konva's server build); node_modules synced; `cap sync` both.
+- Dead code: 49 files removed (import-graph reachability over web + mobile + desktop entry points).
+
+**Verification** — tsc 0 errors; 479 tests / 23 suites pass; clean `next build` without env passes (4:13–5:15,
+3.75–3.82 GB); SEO head diff identical on 319 URLs × www + clinical host; headless Chrome: lite/full home, consent
+in/out of region, clinical host (React #418 found + fixed), lazy comments, charts CLS 0, 20 pages × 360/390 px 0
+overflow 0 errors; AMR dashboard 56/56 sections identical to single views (dev, anon read); progress bulk ≡ old code
+on 300 random batches; mobile build + Android debug APK compile; desktop build + offline audit. **NOT verified:** a
+Netlify deploy, real phones, TBT (too noisy here), iOS compile, Tauri.
+
+**Remaining / owner** — deploy; delete unreferenced preview originals (177 MB)?; Mongo comments index; AMR SQL
+functions; Next 15 upgrade (30 advisories, all in next 14.2.35); `@capacitor/ios` 8.5.2 pin vs core 8.6.0; APK release.
+
+### 2026-11-30 — Performance audit + Phase 1 optimizations (branch `performance/phase-1-optimization`)
+
+"Follow protocol" + the owner's audit brief (read-only first), then the owner's Phase 1 brief (F1–F5, F7–F9, F11 and
+two package moves; nothing else). The pending doc changes were committed on `main` first (`31664a2`, owner's choice),
+then the branch was cut. A peer session (`pharma-wallah-b1`) worked on later phases in the same tree; files were
+split by agreement.
+
+**Audit findings (no change made by the audit)** — the live site answered `503 {"error":"usage_exceeded"}` from
+Netlify on every URL, a PNG included (Known Issue 24). The build prerenders **0** pages: the root layout reads
+`headers()`/`cookies()`, so all 229 page routes run a function per view. Other findings: middleware ran on models,
+video, the APK and every API; the root-layout JS was 258 KB gz on every page; course thumbnails 1.7–6.3 MB; AMR fired
+9 uncached calls per filter; three Gemini routes had no limit; openFDA could retry for ~48 s. ROADMAP Phase 4.4 lists
+all of it.
+
+**Completed (Phase 1)**
+- Middleware matcher = pages + `/api/progress`, `/api/reviews` (MEMORY 259). Consent region from `request.geo.country`,
+  so the EEA/UK/CH banner works on Netlify for the first time (MEMORY 260).
+- Root layout: Vercel Analytics/Speed Insights removed (404 on Netlify); AdSense loader `lazyOnload`, with
+  verification kept by the `google-adsense-account` meta tag.
+- `AppShell`: clinical navbar/footer via `next/dynamic` — framer-motion left every www page's layout JS.
+- Footer Instagram icon: Iconify (runtime fetch from api.iconify.design) → lucide.
+- Gemini routes (`prescription-reader-v2`, `evaluate-histology`, `scan-colonies`): per-IP limits in
+  `src/lib/rateLimit.ts` (10/10 min, 30/10 min, 10/10 min), host-set IP (`clientIp()`), body checks, deadlines
+  (45/15/30 s), Gemini 429 → "busy" 503; prescription reader on `generateText`, `maxRetries: 1` (MEMORY 262); the
+  histology marker falls back to its offline marker rather than refusing. Response shapes unchanged.
+- CDN caching via new `src/lib/http-cache.ts` on AMR (all 9 views), drug–drug, drug–food, drug finder (+suggest),
+  adverse effects (+suggest), PubMed, MedlinePlus, ClinicalTrials — successful, real answers only (MEMORY 261).
+- openFDA: 6 s per attempt, one retry only for 5xx/network, none after a timeout / 429 / 4xx.
+- Drug–drug autocomplete: 250 ms debounce + abort of stale requests.
+- jsPDF (MCQ bank) and jsPDF + html2canvas (prescription reader) loaded on click.
+- `sharp`, `@types/lodash` → devDependencies; `pnpm install --lockfile-only` (lockfile diff: two entries change
+  section, versions unchanged — Netlify installs with a frozen lockfile).
+
+**Architecture & Decisions** — Rate-limit numbers are generous by design: Google's project-wide 5/min binds first
+(Known Issue 0c); the limits stop loops, not students. `/api/scan-colonies` kept (old APKs). Not cached: errors,
+404s, anything built while an upstream failed, empty lists from clients that hide failures. `Netlify-Vary: query`
+sent explicitly. Not done (not authorised in Phase 1): F6, F10, F12–F17, home preloader.
+
+**Verification** — measured in isolated builds of the baseline tree + only these files (peer edits excluded).
+`npx tsc --noEmit`: 0 errors outside the 4 stale `.next/types` virtual-labs stubs (pre-existing); `-p mobile` and
+`-p desktop`: 0. `next build` exit 0. Before → after: root-layout JS **258.3 → 210.9 KB gz** (889 → 737 KB raw,
+framer-motion out); CSS 40.3 KB gz unchanged; `/mcqs-bank/[s]/[subject]` first load **417 → 288 kB**;
+`/prescription-reader` **271 → 96.4 kB**; middleware on `public/` files **49/498 → 0**, on API routes **68/68 → 2**;
+prerendered pages 0 → 0 (F13 not done). Headless Chrome 390 px touch against `next start` of both builds: 0 console
+errors after (2 `/_vercel` 404s per page before); Iconify requests 1 → 0; "warfarin" typed = 8 → 1 autocomplete
+requests; MCQ page cold JS 619 → 479 KB; prescription page JS 182 → 6 KB; quiz finished → PDF downloaded (lazy
+chunks 130 KB on click, PDF 931,607 B = baseline's size); footer icon 18×18; no overflow. HTTP: PubMed/MedlinePlus/
+ClinicalTrials 200s carry `public, s-maxage` + `Netlify-Vary`; every 4xx/5xx and empty answer carries none; Gemini
+routes' 400/413/503/502 paths and histology fallback exercised with dummy keys. Build time 4:23 → 3:07 and peak RSS
+3.15 → 3.38 GB, but machine load differed between runs — treat as noise. **NOT verified:** a Netlify deploy
+(`Cache-Status`, edge matcher, `request.geo` from a real EEA IP), rate limits against Upstash (no local Redis; not
+pointed at production), Gemini success paths (no real key used), RxNorm/openFDA live answers (Node in this sandbox
+cannot reach those two hosts; baseline identical), lint (not configured).
+
+**Next** — owner: Netlify billing page (which meter ran out), then review/commit/deploy this branch; check one cached
+API's `Cache-Status` on the deploy. Phase 2+ only as approved.
 
 ### 2026-11-28 — ad-10 "The Future of Pharmacy Learning": the 60 s brand film
 
@@ -1015,112 +1122,9 @@ appears in the session's skill list (it is discovered).
 **Next** — owner: send the shortlist (12 titles; do the four existing experiments count toward their lab's three?).
 Then Procedure A step 1: split the room from the experiment id.
 
-### 2026-10-22 — Pharmaceutical Chemistry virtual lab migrated to Babylon.js (one lab only)
-
-"Follow protocol" + the owner's brief (migrate ONLY Pharm Chem from three.js to Babylon.js; low system load; later
-"use 4 agents"). Plan, audit, rollback: `docs/virtual-labs/BABYLON_MIGRATION.md`.
-
-**Completed** — `@babylonjs/core@9.30.0` (exact pin, nothing else). New `src/components/virtual-labs/babylon/`
-(runtime with the same API as `LabRuntime`, kit, apparatus, room); `Viewport.tsx` uses it for `acid-base-titration`
-only (`?engine=three` = old room). Experiment, controllers, Learning/Practical, full screen, progress unchanged.
-PBR room, static parts merged per material, thin-instanced bottle rows, render-once shadows (glass casts faint
-alpha shadows), HDRI on Balanced/High, no point lights, pixel-budget tiers via hardware scaling, on-demand
-rendering, WebGL 2 baseline / WebGPU on High with CDN-free fallback. New/better models: graduated burette with
-PTFE stopcock and concave meniscus at the reading, double clamp reaching the burette, 100 mL Class A flask (resized
-— the old profile held ~350 mL), balance with sliding doors + live LCD, HDPE NaOH bottle, sample jar, filler on the
-pipette, stocked glassware cupboard. Animations only from engine state (drop + ripple, stream, colour easing).
-Shared engine-neutral modules extracted: `quality.ts`, `vessel.ts`, `art/canvas.ts`.
-
-**Verification** — `npx tsc --noEmit` 0 errors. `node --test scripts/virtual-labs.test.mts` **65 pass, 0 fail**
-(+7: isolation, vessel, quality, equipment ids). `npm run build` exit 0; Babylon and three.js absent from all
-shared/main chunks; shared JS 90.1 kB (baseline 88.8 — not from Babylon, not attributed). Standalone esbuild harness
-+ headless Chrome (SwiftShader): room ready in ~1–2 s, screenshots read (labels, signs, LCD, flask, phone 390 px).
-Four parallel agents: asset licences (no external model beats the procedural ones; 3 CC BY candidates for later),
-API review (found the never-ready cloned textures, missing thin-instance import, mirrored panels — all fixed),
-tests, doc draft. **NOT verified:** a real phone/GPU/Safari, WebGPU on hardware, signed-in progress. Lint not configured.
-**Incident:** an early CDP script used a fixed port already held by another debuggable Chrome on this machine and
-navigated/resized one of its tabs; the script now reads its own browser's port (MEMORY skill note).
-
-**Next** — try it on a real Android phone (Balanced), compare with `?engine=three`, then commit.
-
-### 2026-10-21 — Virtual Labs immersive upgrade (equipment-driven, Learning/Practical, full screen, sharp on phones)
-
-"Follow protocol. finish this properly" + the owner's 13-page upgrade brief (**the PDF ends mid-sentence on p.13**, in
-§10; built to that point). Audit and plan: `docs/virtual-labs/UPGRADE_PLAN.md`. Three lab conversions and their
-browser checks ran as parallel agents; the framework, titration lab and shell were done here.
-
-**Completed**
-- **The experiment is done on the equipment.** Root cause of the brief's complaint: the "Bench" tab was a list of
-  step cards holding every operation, so the room was optional. Now each experiment declares instrument
-  `controllers`; selecting equipment (3D tap, Q/E keyboard, or the 2D bench plan) opens ITS controller; the engine
-  refuses any action unless that instrument is open (unchanged state, logged). Step-card benches deleted. New real
-  equipment: lab notebook in every room (calculations/conclusions), glassware cupboard (titration), tissue dish.
-- **Learning / Practical modes** (two cards on the briefing): Learning marks the next instrument, rings the right
-  control (`suggest()` — never a reading, an assessed choice or "stop"), how-to lines, free hints. Practical: none of
-  that; hints cost 3 marks (cap 15). Switching rules and the report's practice/assessed label: MEMORY 240.
-- **Immersive shell**: fixed full-viewport layer (100dvh, page scroll locked, no site chrome), Fullscreen API (auto on
-  touch entry, button elsewhere, refusal handled), top bar, controller dock / phone bottom sheet, joystick, pause on
-  backgrounding, view offset so the operated instrument stays centred above the sheet, close-ups follow moved equipment.
-- **"Blurry on mobile" fixed at the cause**: every phone was forced to Low = pixel ratio 1, no MSAA. Tiers are now pixel
-  budgets; Balanced is the default (phone draws 2×: 780×1688 buffer vs 390×844); static shadow maps; one-time slow step-down.
-- **Five "drawing disagrees with the engine" bugs fixed** (incl. the clove eyepiece drawing the whole 40× field sharp
-  while the engine counted 1 of 4 elements, and hiding nothing under a poor mount) (found only by reading instruments from the page) — also: titration flask
-  pink before the end-point counted (−8 for following the colour); syrup yellow at ~48 s vs the engine's 120 s; and
-  unreachable tap targets (stand behind burette, 3 mm rod, tissue inside the bath).
-
-**Architecture & Decisions** — plain three.js kept (no R3F). Mouse-look stays drag-to-look (pointer lock hides the
-cursor needed for equipment). The burette's volume is drawn, not printed (reading it is the assessed skill).
-Not done, recorded: KTX2 compression and LOD meshes (not worth it for these assets), server-side replay of runs.
-**Owner decision:** syrup start water 45 mL + 2 mL rinse leaves nothing to make up (USP-faithful 45 %; suggest 40 mL).
-Asset addendum (ASSET_RESEARCH.md): no 3D model beats the procedural ones; a CC BY 4.0 clove-powder figure is a candidate.
-
-**Verification** — see §9 and `docs/virtual-labs/TESTING.md` §8. Unit tests incl. bypass tests per lab; `tsc` 0;
-build in an isolated copy; headless Chrome drove **all four labs end to end by tapping their 3D equipment**, Learning at
-1440×900 and Practical at 390×844 touch, readings taken from the drawing (titration assay 100.35 % vs true 100.37 %;
-dose pEC50 7.06 vs 7.00; syrup density 1.313 g/mL), technique 100, 0 console errors, 0 overflow; 2D route, keyboard
-picking, pause and full screen probed. **NOT verified:** a real phone/GPU/Safari, iPhone full-screen behaviour,
-signed-in progress rows, screen reader end to end. Lint not configured.
-
-**Next** — commit, deploy, open one lab on a real phone; owner: syrup start water.
-
-### 2026-10-20 — 3D Virtual Pharmacy Laboratories (replacing the legacy simulations)
-
-"Follow protocol" + the owner's 16-page brief (4 labs × 1 experiment, research assets and curriculum, remove the old
-simulations). Asked mid-task: scope = remove `/simulations` + `/compounding-lab`, keep osteology/pharmacy counter/
-antibiogram/molecular lab; "use more agents"; "everything mobile responsive — our users are on mobiles".
-
-**Completed**
-- **Four labs** at `/virtual-labs/<discipline>/<experiment>`: citric-acid assay by NaOH titration (pH charge-balance model,
-  phenolphthalein end-point, analytical balance with draught shield, volumetric flask, pipette, burette read by the student);
-  Simple Syrup (NBS C457 density table, solubility, heat damage, made-up-hot error, batch record); graded dose–response on a
-  simulated organ bath (Hill teaching model, washout/temperature/aeration effects, linear + log plots, EC50 read-off, unknown
-  sample per UoK PHL-612); powdered clove microscopy (to-scale schematic eyepiece, FN 18 optics, chloral clearing, checklist,
-  CC BY-SA reference photo). Landing page with room thumbnails, progress, curriculum badges, credits.
-- **Engine** `src/lib/virtual-labs/`: typed definitions, `reduceRun` (undo keeps mistakes, hints free, answers lock, submit
-  gated), deterministic seeds, results report. **Rooms** `src/components/virtual-labs/three/`: shared runtime (walk + collision,
-  picking, close-ups, guided camera, quality tiers, on-demand render, disposal), procedural kit/glassware/instruments.
-- Research by agents: UoK + HEC PDFs read and quoted; Poly Haven/Sketchfab/Smithsonian/NIH/BlendKit/Commons assets checked
-  per asset. Docs: `docs/virtual-labs/*` (9 files). Skill `virtual-labs`; MEMORY 223–234.
-
-**Architecture & Decisions** — plain three.js (no R3F, per the osteology skill; no new dependency). Only CC0 maps + 1 HDRI
-(Medium/High) + one CC BY-SA photo ship; everything modelled procedurally (no licensable burette/balance/organ bath exists).
-Methods/limits that are teaching values are labelled as such (e.g. 0.1 M citric acid method vs Ph. Eur. 1 M). Progress via
-existing tables only (`trackActivity`/`trackQuiz`, localStorage `pw-vlabs:v1`).
-
-**Verification** — `node --test scripts/virtual-labs.test.mts` 42/0; all suites 315/0 after the removal (+3 since). `npx tsc
---noEmit` 0. `npm run build` exit 0: lab pages 198–202 kB first load, shared 88.8 kB, middleware 82.5 kB; three.js in no
-route's first load. Headless Chrome (SwiftShader): **all four labs completed end to end at 1440 and 390 px (touch)**, reading
-instruments from the rendered page; 0 console errors, 0 overflow; 360 px sweep 0 overflow. Perf in
-`docs/virtual-labs/TESTING.md` (software rendering only: 2–3 fps, load 7–35 s — not representative of a GPU). **NOT
-verified:** a real phone/Safari/GPU, signed-in progress rows, WebGL-disabled browser, faculty review. Lint not configured.
-
-**Remaining** — faculty review per lab; real clove photomicrographs; deploy + phone check; re-run `node scripts/gen-lastmod.mjs`
-after committing (the 5 new paths have no git date yet). **Next** — commit, deploy, open one lab on a real phone.
-
-
 ---
 
-> Older entries are in `.claude/history/2026-10.md`: 2026-10-18 (Osteology Lab, its mobile fixes and the ad-09 reel), 2026-10-17 (contact email, ad-08 GSAP reel), 2026-10-13 (AdSense remediation, phased), 2026-10-12 (AdSense remediation, two briefs), 2026-10-11 (ad-07 dose + dilution reel), 2026-10-11 (ad-06 Biopharmaceutics reel), 2026-10-11 (ad-05 offline reel), 2026-10-10 (`reel-ads` skill + ad-04), 2026-10-08 (calculator guide, APK v1.5, ad videos), 2026-10-08 (Drug Stability Kinetics Calculator); and `.claude/history/2026-09.md`: 2026-09-30 (Battle Royale names/certificates/ranking), 2026-09-29 (Battle Royale podium, certificates, close button), 2026-09-27 (Battle Royale v1/v2), 2026-09-23/24 (ads per page, lesson files), 2026-09-23 (AdSense quality pass), 2026-09-22 (iOS target, Windows desktop target), 2026-09-22 (Dissolution Rate Constant Calculator, calculator-refinement skill), 2026-09-20 (brand kit), 2026-09-13/20 (pharmacy counter, calculator migration finish, disk diffusion, AI Guide, encyclopedia, community, Molecular Lab, about-us, TLC/colony, APK v1.1–1.3), 2026-09-13 (six analytical-practical calculators, calculation-tools hub rebuild, loading screen, dashboard rebuild, header app CTA +
+> Older entries are in `.claude/history/2026-10.md`: 2026-10-22 (Pharm Chem lab on Babylon.js), 2026-10-21 (Virtual Labs immersive upgrade), 2026-10-20 (3D Virtual Labs replacing the simulations), 2026-10-18 (Osteology Lab, its mobile fixes and the ad-09 reel), 2026-10-17 (contact email, ad-08 GSAP reel), 2026-10-13 (AdSense remediation, phased), 2026-10-12 (AdSense remediation, two briefs), 2026-10-11 (ad-07 dose + dilution reel), 2026-10-11 (ad-06 Biopharmaceutics reel), 2026-10-11 (ad-05 offline reel), 2026-10-10 (`reel-ads` skill + ad-04), 2026-10-08 (calculator guide, APK v1.5, ad videos), 2026-10-08 (Drug Stability Kinetics Calculator); and `.claude/history/2026-09.md`: 2026-09-30 (Battle Royale names/certificates/ranking), 2026-09-29 (Battle Royale podium, certificates, close button), 2026-09-27 (Battle Royale v1/v2), 2026-09-23/24 (ads per page, lesson files), 2026-09-23 (AdSense quality pass), 2026-09-22 (iOS target, Windows desktop target), 2026-09-22 (Dissolution Rate Constant Calculator, calculator-refinement skill), 2026-09-20 (brand kit), 2026-09-13/20 (pharmacy counter, calculator migration finish, disk diffusion, AI Guide, encyclopedia, community, Molecular Lab, about-us, TLC/colony, APK v1.1–1.3), 2026-09-13 (six analytical-practical calculators, calculation-tools hub rebuild, loading screen, dashboard rebuild, header app CTA +
 > Master Formula, auth pages, redesign Phase 0, top-design landing page, eight laboratory tools) and
 > 2026-09-12 (ADME landing page, AdSense, Outfit, PWA removal, APK distribution, Android app,
 > bootstrap).
@@ -1136,12 +1140,12 @@ after committing (the 5 new paths have no git date yet). **Next** — commit, de
 | --- | --- | --- |
 | Type-check | `npx tsc --noEmit` | **PASSES — 0 errors, re-measured 2026-09-20** after the calculator migration finished (104/104 on the kit). The 4 transient errors a peer recorded in `(tools)/opioid-mme-calculator/page.tsx:229-231` were a `Set` spread needing `downlevelIteration` (gotcha 37) during that migration and are **fixed** — use `Array.from(...)`, not a spread, in this tsconfig. Any error you see now is yours. The app project: `npx tsc --noEmit -p mobile/tsconfig.json` → 0 errors (needs a generated `mobile/app/_generated`, i.e. one `npm run mobile:build`). |
 | Lint | `npm run lint` | **NOT AVAILABLE.** No ESLint config; the command opens an interactive setup prompt. Do not report lint as passing. |
-| Build | `npm run build` | **PASSES — re-verified 2026-10-22** after the Babylon.js chemistry room (exit 0, shared JS 90.1 kB, middleware 82.5 kB, titration page 209 kB first load; Babylon only in lazy chunks). **2026-10-21** after the Virtual Labs immersive upgrade (isolated copy; exit 0, shared JS 88.8 kB, middleware 82.5 kB, lab pages 204–208 kB first load (+6 kB), `/virtual-labs` 108 kB; three.js only in lazy chunks, none in `main-app`/`framework`). **2026-10-20** after the Virtual Labs (exit 0, shared JS 88.8 kB, middleware 82.5 kB, lab pages 198–202 kB first load; three.js only in async chunks). **2026-10-18** after the Osteology Lab (exit 0, shared JS 88.7 kB, middleware 82.5 kB; lesson pages ~184 kB first load; three.js only in lazy chunks). **2026-10-08** after the Drug Stability Kinetics Calculator (exit 0, shared JS 88.6 kB, middleware 81.9 kB, the tool 14.9 kB / 287 kB first load after the same-day refinement). **2026-09-30** after the Battle Royale certificate search (exit 0, shared JS 88.6 kB, middleware 81.9 kB). **2026-09-29** after the Battle Royale podium/certificates work (isolated copy): exit 0, shared JS **88.6 kB**, middleware **81.9 kB**, `/` 223 kB first load. **Earlier: PASSES — re-verified 2026-09-20 after the calculator migration finished** (isolated copy of the tree; peers had agreed not to build in the shared root): exit 0, shared JS **88.5 kB**, middleware **81.9 kB**. All 104 calculators then swept against `next start` at 1440×900 and 390×844 — 104/104 HTTP 200, hydrated, **0 exceptions, 0 console errors, 0 horizontal overflow**. **Also 2026-09-20 after the AI Guide rebuild** (isolated copy; the peer dev server on :3000 was left alone): exit 0, shared JS **88.5 kB** (unchanged), `/ai-guide` **9.7 kB / 150 kB first load**, `/books-library` no longer emitted. **Also 2026-09-20, after the Disk Diffusion Lab rebuild** (in an isolated copy of the tree — two peer `next dev` servers were running on the shared root and had already corrupted its `.next`, MEMORY gotcha 126): exit 0, **277 route lines**, shared JS **88.5 kB**, middleware 81.9 kB, `/simulations/disk-diffusion` 49.1 kB / **241 kB first load**; jsPDF confirmed absent from the page chunk and present in its own, so the report no longer rides in the first load. One extra expected warning: `buffer-lab`'s ambiguous `duration-[2000ms]` class. **Earlier the same day: PASSES — after the `/encyclopedia` redesign** (in an isolated copy of the tree, the peer sessions' dev servers left alone): exit 0, shared JS **88.5 kB**, `/encyclopedia` **16.3 kB / 113 kB first load**, `/molecular-lab` 60.2 kB / 149 kB. OpenChemLib (1.09 MB) and 3Dmol (568 KB) are lazy chunks only — grep the built shared chunks for both and expect **0 hits** before shipping any new 3D consumer. Two 404s on `/_vercel/insights` and `/_vercel/speed-insights` appear under `next start` locally; they come from `Analytics` / `SpeedInsights` in `src/app/layout.tsx` and only resolve on Vercel — not a defect. **Earlier: PASSES — 2026-09-16 after Molecular Lab** (in an isolated copy of the tree, dev server left up): exit 0, shared JS **88.4 kB**, middleware 81.9 kB, `/molecular-lab` 59.5 kB / 148 kB first load, `resources.<hash>.json` 1.35 MB in `static/media`. The build also prints several `Dynamic server usage` stack traces (tournament leaderboard, DailyMed, AMR routes) — logged by those handlers, non-fatal, not new. **Before that** (again after the simple `/about-us`: exit 0, shared JS 88.3 kB, `/about-us` 106 kB first load). Earlier the same day: exit 0 in ~2.5 min, 252 route lines, shared JS **88.3 kB**, middleware 81.9 kB; `/calculation-tools/rf-value-calculator` 184 kB and `/cfu-calculator` 183 kB first load; `.next/static/media/opencv.<hash>.js` 10.8 MB emitted as an asset. Same expected warnings as below. **Earlier (2026-09-12):** with the dev server stopped, after the AdSense work (the first successful run since the PWA removal, the shadcn migration and the Outfit switch): exit 0, ~170 routes, middleware 81.8 kB, shared JS 87.8 kB. Stop `npm run dev` first — they share `.next` and corrupt each other (§7 Known Issue 10). **PASSES with a populated `.env`** — exit 0, ~170 routes emitted, middleware 81.8 kB, shared JS 87.8 kB. Only `/_not-found` is static; everything else is `ƒ` (dynamic, server-rendered on demand). **Without `.env` it FAILS**: `Missing environment variable: NEXT_PUBLIC_SUPABASE_URL` while collecting page data for `/api/admin/registrations`. Expected non-fatal warnings: the `@supabase/supabase-js` Edge-runtime `process.version` notice, the stale `caniuse-lite` Browserslist notice, and two webpack "Serializing big strings" cache notices. |
-| Mobile build | `npm run mobile:build` | **PASSES (2026-10-08)** after the calculator guide (isolated copy): exit 0, `/how-to-use` 18.7 kB / 162 kB, shared JS **88.3 kB**, main CSS **92,719 B** (+4 kB: the guide's utilities, via the new `calculator-guide` glob), **0** ad strings. **Earlier: PASSES (2026-09-22, ~3 min)** — re-measured after the iOS target landed and the three Capacitor plugins were installed: exit 0, **106 HTML files** under `mobile/out/calculation-tools/` (105 tools + the hub), CSS **88,734 bytes**, shared JS **88.3 kB**; **0** files match the JWT-shaped secret pattern and **0** contain an ad string. This one export now feeds three native targets — `cap sync android`, `cap sync ios` and the Tauri desktop build. **Earlier: PASSES (2026-09-20, ~2 min)** — after the calculator migration and the liquid-glass kit change: exit 0, **108 HTML files**, 106 entries under `mobile/out/calculation-tools/`, CSS **84,243 + 4,210 bytes**. The glass ships to the APK: `calcSheen`/`calcTide` and the `[@media(hover:none)]` phone path are all present in the exported CSS, and the export renders at 390 px with `backdrop-filter: none`. **Earlier (2026-09-16, ~2 min)** — 105 HTML files under `mobile/out/calculation-tools/`, home `/` 125 kB first load, shared JS 88.2 kB, CSS **113,194 bytes**, `mobile/out` 22 MB (OpenCV.js is 10.8 MB of it). Secret scan: use the JWT-shaped pattern (gotcha 90). **Earlier (v1.1):** 109 static pages, 108 HTML files, 105 under `mobile/out/calculation-tools/`, shared JS 87.9 kB, CSS in two files **98,751 + 4,210 bytes**, 12 MB (re-measured 2026-09-13 by the v1.1 APK build, with 85 of 104 tools on the kit; 103,829 + 4,210 before). Independent of `.env` and safe to run while `npm run dev` is up (separate `mobile/.next`). **Also assert zero ad strings in `mobile/out`** — see `.claude/skills/adsense-monetization/SKILL.md`. A ~10 KB stylesheet is the silent Tailwind failure (gotcha 23). |
+| Build | `npm run build` | **PASSES — re-verified 2026-11-30 after performance Phases 2–6** (isolated copy, clean, **no env**): exit 0 in 4:13–5:15, peak RSS 3.75–3.82 GB (HEAD `31664a2` before: 3:31, 3.35 GB), **307 prerendered HTML pages** (216 ○, 9 ●, 82 ƒ incl. API; before: 0 HTML), shared JS 90.8 kB, middleware 88.8 kB (82.6 before; the lockfile sync moved @supabase/ssr). Expect `○` on calculators, lessons, guides and policy pages — a page turning `ƒ` means something read the request. **PASSES — re-verified 2026-11-30** with NO env vars, in isolated copies (performance Phase 1): exit 0, shared JS **90.8 kB**, middleware **82.8 kB**, root-layout JS **210.9 KB gz** (was 258.3), CSS 40.3 KB gz, **0 prerendered HTML pages** (every page route is ƒ — Known Issue 24), `/mcqs-bank/[semesterSlug]/[subject]` 288 kB, `/prescription-reader` 96.4 kB first load. A `next/font` "Failed to fetch … from Google Fonts" failure is network, not code — retry (MEMORY 263). **Earlier: re-verified 2026-10-22** after the Babylon.js chemistry room (exit 0, shared JS 90.1 kB, middleware 82.5 kB, titration page 209 kB first load; Babylon only in lazy chunks). **2026-10-21** after the Virtual Labs immersive upgrade (isolated copy; exit 0, shared JS 88.8 kB, middleware 82.5 kB, lab pages 204–208 kB first load (+6 kB), `/virtual-labs` 108 kB; three.js only in lazy chunks, none in `main-app`/`framework`). **2026-10-20** after the Virtual Labs (exit 0, shared JS 88.8 kB, middleware 82.5 kB, lab pages 198–202 kB first load; three.js only in async chunks). **2026-10-18** after the Osteology Lab (exit 0, shared JS 88.7 kB, middleware 82.5 kB; lesson pages ~184 kB first load; three.js only in lazy chunks). **2026-10-08** after the Drug Stability Kinetics Calculator (exit 0, shared JS 88.6 kB, middleware 81.9 kB, the tool 14.9 kB / 287 kB first load after the same-day refinement). **2026-09-30** after the Battle Royale certificate search (exit 0, shared JS 88.6 kB, middleware 81.9 kB). **2026-09-29** after the Battle Royale podium/certificates work (isolated copy): exit 0, shared JS **88.6 kB**, middleware **81.9 kB**, `/` 223 kB first load. **Earlier: PASSES — re-verified 2026-09-20 after the calculator migration finished** (isolated copy of the tree; peers had agreed not to build in the shared root): exit 0, shared JS **88.5 kB**, middleware **81.9 kB**. All 104 calculators then swept against `next start` at 1440×900 and 390×844 — 104/104 HTTP 200, hydrated, **0 exceptions, 0 console errors, 0 horizontal overflow**. **Also 2026-09-20 after the AI Guide rebuild** (isolated copy; the peer dev server on :3000 was left alone): exit 0, shared JS **88.5 kB** (unchanged), `/ai-guide` **9.7 kB / 150 kB first load**, `/books-library` no longer emitted. **Also 2026-09-20, after the Disk Diffusion Lab rebuild** (in an isolated copy of the tree — two peer `next dev` servers were running on the shared root and had already corrupted its `.next`, MEMORY gotcha 126): exit 0, **277 route lines**, shared JS **88.5 kB**, middleware 81.9 kB, `/simulations/disk-diffusion` 49.1 kB / **241 kB first load**; jsPDF confirmed absent from the page chunk and present in its own, so the report no longer rides in the first load. One extra expected warning: `buffer-lab`'s ambiguous `duration-[2000ms]` class. **Earlier the same day: PASSES — after the `/encyclopedia` redesign** (in an isolated copy of the tree, the peer sessions' dev servers left alone): exit 0, shared JS **88.5 kB**, `/encyclopedia` **16.3 kB / 113 kB first load**, `/molecular-lab` 60.2 kB / 149 kB. OpenChemLib (1.09 MB) and 3Dmol (568 KB) are lazy chunks only — grep the built shared chunks for both and expect **0 hits** before shipping any new 3D consumer. Two 404s on `/_vercel/insights` and `/_vercel/speed-insights` appear under `next start` locally; they come from `Analytics` / `SpeedInsights` in `src/app/layout.tsx` and only resolve on Vercel — not a defect. **Earlier: PASSES — 2026-09-16 after Molecular Lab** (in an isolated copy of the tree, dev server left up): exit 0, shared JS **88.4 kB**, middleware 81.9 kB, `/molecular-lab` 59.5 kB / 148 kB first load, `resources.<hash>.json` 1.35 MB in `static/media`. The build also prints several `Dynamic server usage` stack traces (tournament leaderboard, DailyMed, AMR routes) — logged by those handlers, non-fatal, not new. **Before that** (again after the simple `/about-us`: exit 0, shared JS 88.3 kB, `/about-us` 106 kB first load). Earlier the same day: exit 0 in ~2.5 min, 252 route lines, shared JS **88.3 kB**, middleware 81.9 kB; `/calculation-tools/rf-value-calculator` 184 kB and `/cfu-calculator` 183 kB first load; `.next/static/media/opencv.<hash>.js` 10.8 MB emitted as an asset. Same expected warnings as below. **Earlier (2026-09-12):** with the dev server stopped, after the AdSense work (the first successful run since the PWA removal, the shadcn migration and the Outfit switch): exit 0, ~170 routes, middleware 81.8 kB, shared JS 87.8 kB. Stop `npm run dev` first — they share `.next` and corrupt each other (§7 Known Issue 10). **PASSES with a populated `.env`** — exit 0, ~170 routes emitted, middleware 81.8 kB, shared JS 87.8 kB. Only `/_not-found` is static; everything else is `ƒ` (dynamic, server-rendered on demand). **Without `.env` it FAILS**: `Missing environment variable: NEXT_PUBLIC_SUPABASE_URL` while collecting page data for `/api/admin/registrations`. Expected non-fatal warnings: the `@supabase/supabase-js` Edge-runtime `process.version` notice, the stale `caniuse-lite` Browserslist notice, and two webpack "Serializing big strings" cache notices. |
+| Mobile build | `npm run mobile:build` | **PASSES (2026-11-30)** after the reinstall to lockfile versions (Capacitor 8.6.0): 108 entries under `mobile/out/calculation-tools/`, shared JS 88.2 kB, main CSS 92,778 B, 0 ad strings; then `cap sync android` + `cap sync ios` (native paths repointed to the new `.pnpm` folders) and `./gradlew assembleDebug` compiles (106 tool pages in the APK). **PASSES (2026-10-08)** after the calculator guide (isolated copy): exit 0, `/how-to-use` 18.7 kB / 162 kB, shared JS **88.3 kB**, main CSS **92,719 B** (+4 kB: the guide's utilities, via the new `calculator-guide` glob), **0** ad strings. **Earlier: PASSES (2026-09-22, ~3 min)** — re-measured after the iOS target landed and the three Capacitor plugins were installed: exit 0, **106 HTML files** under `mobile/out/calculation-tools/` (105 tools + the hub), CSS **88,734 bytes**, shared JS **88.3 kB**; **0** files match the JWT-shaped secret pattern and **0** contain an ad string. This one export now feeds three native targets — `cap sync android`, `cap sync ios` and the Tauri desktop build. **Earlier: PASSES (2026-09-20, ~2 min)** — after the calculator migration and the liquid-glass kit change: exit 0, **108 HTML files**, 106 entries under `mobile/out/calculation-tools/`, CSS **84,243 + 4,210 bytes**. The glass ships to the APK: `calcSheen`/`calcTide` and the `[@media(hover:none)]` phone path are all present in the exported CSS, and the export renders at 390 px with `backdrop-filter: none`. **Earlier (2026-09-16, ~2 min)** — 105 HTML files under `mobile/out/calculation-tools/`, home `/` 125 kB first load, shared JS 88.2 kB, CSS **113,194 bytes**, `mobile/out` 22 MB (OpenCV.js is 10.8 MB of it). Secret scan: use the JWT-shaped pattern (gotcha 90). **Earlier (v1.1):** 109 static pages, 108 HTML files, 105 under `mobile/out/calculation-tools/`, shared JS 87.9 kB, CSS in two files **98,751 + 4,210 bytes**, 12 MB (re-measured 2026-09-13 by the v1.1 APK build, with 85 of 104 tools on the kit; 103,829 + 4,210 before). Independent of `.env` and safe to run while `npm run dev` is up (separate `mobile/.next`). **Also assert zero ad strings in `mobile/out`** — see `.claude/skills/adsense-monetization/SKILL.md`. A ~10 KB stylesheet is the silent Tailwind failure (gotcha 23). |
 | iOS compile | `.github/workflows/ios-app.yml` (Actions → "iOS app" → Run workflow) | **PASSES — first ever run 2026-09-22, `macos-latest`, 5m22s, commit `5b8788e`, conclusion `success`, every step green.** Builds twice with no Apple account and no secrets: **Simulator** (Debug, `-sdk iphonesimulator`) and the **arm64 device slice** (Release, `-sdk iphoneos`, `CODE_SIGNING_ALLOWED=NO`), and uploads `App.app` as the `pharmawallah-ios-simulator-app` artifact. Two guards run before the compile and are part of the baseline: `Info.plist` must request **no permissions**, and **≥100** calculator pages must be in the synced bundle. Needs the committed shared scheme `ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` (MEMORY gotcha 159). **This is a compile baseline only** — no signed `.ipa`, and the app has still never been *run* (§7 Known Issue 21). Do not report the iOS app as tested on a device. |
 | iOS sync | `npm run ios:sync` (i.e. `cap sync ios`) | **PASSES (2026-09-22, ~4 s after the build)** — exit 0 on **Linux**; Capacitor 8 uses the SPM template so no CocoaPods is involved. Reports **3 Capacitor plugins for ios** (`@capacitor/filesystem@8.1.3`, `@capacitor/keyboard@8.0.5`, `@capacitor/share@8.0.2`) and rewrites `ios/App/CapApp-SPM/Package.swift`. Also assert: `Info.plist` parses with `plistlib` and has **zero** `*UsageDescription` keys, and `ios/App/App/public/calculation-tools` holds one `index.html` per tool. **There is no iOS build baseline** — compiling needs Xcode on macOS and has never been done (§7 Known Issue 21). Do not report the iOS app as building. |
 | APK | `npm run mobile:apk` | **PASSES (2026-10-08, v1.5 / versionCode 6)** — signed V2 release APK **9,595,463 B (9.2 MB)**, certificate SHA-256 `afe4c18e…5b03` **identical to v1.4 (checked against `git show HEAD:` of the old file)**, so it installs as an update; 106 tool pages + `how-to-use/index.html` inside. **Earlier: PASSES (2026-09-20, v1.4 / versionCode 5, ~2 min)** — signed V2 release APK **9,369,674 B (8.9 MB)**, certificate SHA-256 `afe4c18e…5b03` **unchanged from v1.3**, so it installs as an update; published file byte-identical to the Gradle output; 104 tool pages inside. **Earlier (2026-09-16, v1.3 / versionCode 4, ~2.5 min)** — signed V2 release APK **9,347,799 B** (8.9 MB), same certificate SHA-256 `afe4c18e…5b03` as v1.2; published file byte-identical to the Gradle output. **Earlier:** (2026-09-14, v1.2 / versionCode 3, built by `pharma-wallah-4b` — new launcher icon + redesigned Serial Dose tool) — signed V2 release APK, 5,945,495 B, copied to `public/downloads/`; same certificate as v1.0/v1.1. Needs JDK 21 (auto-selected) and `android/keystore.properties`. Check `aapt dump badging` for the version and `apksigner verify --print-certs` for the certificate. |
-| Tests | `node --test scripts/pharmacy-counter.test.mts` · `node --test scripts/tlc-rf.test.mts scripts/colony-counter.test.mts` · `node --test scripts/molecular-lab.test.mts` · `node --test scripts/community.test.mts` · `node --test scripts/ai-guide.test.mts` · `node --test scripts/dissolution-rate.test.mts` · `node --test scripts/split-for-ads.test.mts` · `node --test scripts/battle-royale.test.mts` · `node --test scripts/stability-kinetics.test.mts` · `node --test scripts/content-governance.test.mts` | **47 pass, 0 fail** (2026-09-20, Community Pharmacy pure layer, ~0.5 s — case-data integrity, the check grader, verification truths, labels, expiry, inventory, the calculators, scoring) · **41 pass, 0 fail** (2026-09-16; 21 TLC + 20 colony, ~10 s) · **21 pass, 0 fail** (2026-09-16, Molecular Lab, ~12 s, real OpenChemLib) · **19 pass, 0 fail** (2026-09-20, community pure layer, <1 s) · **34 pass, 0 fail** (2026-09-20, AI Guide pure layer — request clamps, Gemini history rules, NDJSON framing, study modes — <1 s). · **28 pass, 0 fail** (2026-09-22, Dissolution Rate Constant pure layer — every column of the supplied practical sheet, both k columns proven distinct, the average against 0.000291833 and against each rejected averaging range, division-by-zero paths, duplicate/backwards times, both notations — <1 s). · **6 pass, 0 fail** (2026-09-24, lesson ad spacing — heading-only breaks, never inside a code fence, word-count gaps, lossless over all 69 lesson files, <1 s). · **23 pass, 0 fail** (2026-09-30, Battle Royale — display helpers, schema round-trips, station, titles, certificate search input). · **26 pass, 0 fail** (2026-10-08, Drug Stability Kinetics — % remaining against the sheet, residuals, the two-point tie, all three fits against an independent covariance computation, order selection on exact zero/first/second-order data, k/t½/t90 per order, k ≤ 0, validation, interpretation, <1 s). **8 pass, 0 fail** (2026-10-13, content governance — incl. drafts, and the publish-only-with-reviewer rule). Battle Royale is **29** since 2026-10-13 (+2 name privacy). **17 pass, 0 fail** (2026-10-18, Osteology Lab — content completeness, every zName against the exported models, GLB node names, assets on disk, question determinism/keys/answers, presets fill, grading, token tamper). **65 pass, 0 fail** (2026-10-22, Virtual Labs + Babylon isolation/vessel/quality; was **58 pass, 0 fail** (2026-10-21, Virtual Labs — catalogue, engine, the equipment gate and bypass attempts per lab, modes and hint cost, `suggest()` validity at every scripted state, all four sciences, scripted runs, asset manifest; was 42). Total across all suites: **341**. These cover eleven features' pure modules only — there is no framework, no CI, and nothing else is tested. Report them by name. **The community's SQL is verified separately** by running its migration twice against a throwaway local Postgres 16 and asserting RLS from a `nobypassrls` role — see the `community-system` skill. |
+| Tests | `node --test scripts/pharmacy-counter.test.mts` · `node --test scripts/tlc-rf.test.mts scripts/colony-counter.test.mts` · `node --test scripts/molecular-lab.test.mts` · `node --test scripts/community.test.mts` · `node --test scripts/ai-guide.test.mts` · `node --test scripts/dissolution-rate.test.mts` · `node --test scripts/split-for-ads.test.mts` · `node --test scripts/battle-royale.test.mts` · `node --test scripts/stability-kinetics.test.mts` · `node --test scripts/content-governance.test.mts` | **479 pass, 0 fail across 23 suites (2026-11-30, run as `for t in scripts/*.test.mts`)**, incl. the 4 performance suites (progress-batch 8, consent 6, route-metadata 3, preview-images 6). Older per-suite history: **47 pass, 0 fail** (2026-09-20, Community Pharmacy pure layer, ~0.5 s — case-data integrity, the check grader, verification truths, labels, expiry, inventory, the calculators, scoring) · **41 pass, 0 fail** (2026-09-16; 21 TLC + 20 colony, ~10 s) · **21 pass, 0 fail** (2026-09-16, Molecular Lab, ~12 s, real OpenChemLib) · **19 pass, 0 fail** (2026-09-20, community pure layer, <1 s) · **34 pass, 0 fail** (2026-09-20, AI Guide pure layer — request clamps, Gemini history rules, NDJSON framing, study modes — <1 s). · **28 pass, 0 fail** (2026-09-22, Dissolution Rate Constant pure layer — every column of the supplied practical sheet, both k columns proven distinct, the average against 0.000291833 and against each rejected averaging range, division-by-zero paths, duplicate/backwards times, both notations — <1 s). · **6 pass, 0 fail** (2026-09-24, lesson ad spacing — heading-only breaks, never inside a code fence, word-count gaps, lossless over all 69 lesson files, <1 s). · **23 pass, 0 fail** (2026-09-30, Battle Royale — display helpers, schema round-trips, station, titles, certificate search input). · **26 pass, 0 fail** (2026-10-08, Drug Stability Kinetics — % remaining against the sheet, residuals, the two-point tie, all three fits against an independent covariance computation, order selection on exact zero/first/second-order data, k/t½/t90 per order, k ≤ 0, validation, interpretation, <1 s). **8 pass, 0 fail** (2026-10-13, content governance — incl. drafts, and the publish-only-with-reviewer rule). Battle Royale is **29** since 2026-10-13 (+2 name privacy). **17 pass, 0 fail** (2026-10-18, Osteology Lab — content completeness, every zName against the exported models, GLB node names, assets on disk, question determinism/keys/answers, presets fill, grading, token tamper). **65 pass, 0 fail** (2026-10-22, Virtual Labs + Babylon isolation/vessel/quality; was **58 pass, 0 fail** (2026-10-21, Virtual Labs — catalogue, engine, the equipment gate and bypass attempts per lab, modes and hint cost, `suggest()` validity at every scripted state, all four sciences, scripted runs, asset manifest; was 42). Total across all suites: **341**. These cover eleven features' pure modules only — there is no framework, no CI, and nothing else is tested. Report them by name. **The community's SQL is verified separately** by running its migration twice against a throwaway local Postgres 16 and asserting RLS from a `nobypassrls` role — see the `community-system` skill. |
 
 ---
 

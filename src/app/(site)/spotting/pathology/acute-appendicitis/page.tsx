@@ -117,7 +117,7 @@ const DATA: {
   ],
   images: [
     "/images/spotting/pathology/acute-appendicitis-sample.jpg",
-    "/images/spotting/pathology/acute-appendicitis-high.jpg",
+    "/images/spotting/pathology/acute-appendicitis-high.webp",
   ],
   prev: null,
   next: { id: "chronic-cholecystitis", title: "Chronic Cholecystitis" },

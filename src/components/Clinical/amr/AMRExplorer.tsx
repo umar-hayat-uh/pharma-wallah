@@ -84,43 +84,54 @@ export const AMRExplorer: React.FC = () => {
       .catch(console.error);
   }, []);
 
-  // 2. Load Core Data whenever filters change
+  // 2. The seven aggregate sections, in ONE request, whenever the filters
+  // change (2026-11-30, performance Phase 3). They used to be seven requests —
+  // and all of them were re-sent on every page change, although only the
+  // records table depends on the page. `view=dashboard` answers with each
+  // section's own response, so partial failures still degrade one tab only.
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
 
     const qs = buildAMRQueryString(filters);
 
-    Promise.all([
-      fetch(`/api/clinical/amr?view=summary&${qs}`).then((r) => r.json()),
-      fetch(`/api/clinical/amr?view=records&page=${currentPage}&pageSize=15&${qs}`).then((r) => r.json()),
-      fetch(`/api/clinical/amr?view=antibiotic-comparison&${qs}`).then((r) => r.json()),
-      fetch(`/api/clinical/amr?view=country-comparison&${qs}`).then((r) => r.json()),
-      fetch(`/api/clinical/amr?view=trend&${qs}`).then((r) => r.json()),
-      fetch(`/api/clinical/amr?view=pathogen-profile&${qs}`).then((r) => r.json()),
-      fetch(`/api/clinical/amr?view=specimen-analysis&${qs}`).then((r) => r.json()),
-      fetch(`/api/clinical/amr?view=matrix&${qs}`).then((r) => r.json()),
-    ])
-      .then(([sumRes, recRes, abRes, ctyRes, trdRes, pathRes, specRes, mtxRes]) => {
+    fetch(`/api/clinical/amr?view=dashboard&${qs}`)
+      .then((r) => r.json())
+      .then((res) => {
         if (!isMounted) return;
-        setLoadError(sumRes.success ? null : sumRes.error || sumRes.message || 'The AMR data could not be loaded.');
-        if (sumRes.success) setSummary(sumRes.data);
-        if (recRes.success) {
-          setRecords(recRes.data);
-          setTotalRecords(recRes.meta?.total || 0);
-        }
-        if (abRes.success) setAntibioticsData(abRes.data);
-        if (ctyRes.success) setCountriesData(ctyRes.data);
-        if (trdRes.success) setTrendData(trdRes.data);
-        if (pathRes.success) setPathogenProfile(pathRes.data);
-        if (specRes.success) setSpecimenData(specRes.data);
-        if (mtxRes.success) setMatrixData(mtxRes.data);
+        const s = res?.sections ?? {};
+        const sumRes = s['summary'] ?? res;
+        setLoadError(sumRes?.success ? null : sumRes?.error || sumRes?.message || res?.error || res?.message || 'The AMR data could not be loaded.');
+        if (sumRes?.success) setSummary(sumRes.data);
+        if (s['antibiotic-comparison']?.success) setAntibioticsData(s['antibiotic-comparison'].data);
+        if (s['country-comparison']?.success) setCountriesData(s['country-comparison'].data);
+        if (s['trend']?.success) setTrendData(s['trend'].data);
+        if (s['pathogen-profile']?.success) setPathogenProfile(s['pathogen-profile'].data);
+        if (s['specimen-analysis']?.success) setSpecimenData(s['specimen-analysis'].data);
+        if (s['matrix']?.success) setMatrixData(s['matrix'].data);
       })
       .catch(console.error)
       .finally(() => {
         if (isMounted) setIsLoading(false);
       });
 
+    return () => {
+      isMounted = false;
+    };
+  }, [filters]);
+
+  // 3. The records table: the only part that depends on the page.
+  useEffect(() => {
+    let isMounted = true;
+    const qs = buildAMRQueryString(filters);
+    fetch(`/api/clinical/amr?view=records&page=${currentPage}&pageSize=15&${qs}`)
+      .then((r) => r.json())
+      .then((recRes) => {
+        if (!isMounted || !recRes.success) return;
+        setRecords(recRes.data);
+        setTotalRecords(recRes.meta?.total || 0);
+      })
+      .catch(console.error);
     return () => {
       isMounted = false;
     };

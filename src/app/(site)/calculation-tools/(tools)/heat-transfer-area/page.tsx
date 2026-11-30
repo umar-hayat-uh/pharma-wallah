@@ -2,15 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Thermometer } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -292,22 +284,26 @@ export default function HeatTransferAreaCalculator() {
           description="The same duty across a range of overall coefficients — the case for keeping surfaces clean."
         >
           <div className="h-56 w-full sm:h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis
-                  dataKey="U"
-                  tick={{ fontSize: 11 }}
-                  label={{ value: "U (W/m²K)", position: "insideBottom", offset: -2, fontSize: 11 }}
-                />
-                <YAxis tick={{ fontSize: 11 }} width={48} />
-                <Tooltip
-                  formatter={(v) => [`${Number(v).toFixed(2)} m²`, "Area"]}
-                  labelFormatter={(l) => `U = ${l} W/m²K`}
-                />
-                <Bar dataKey="area" fill="#1C7BD9" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="U"
+                      tick={{ fontSize: 11 }}
+                      label={{ value: "U (W/m²K)", position: "insideBottom", offset: -2, fontSize: 11 }}
+                    />
+                    <YAxis tick={{ fontSize: 11 }} width={48} />
+                    <Tooltip
+                      formatter={(v) => [`${Number(v).toFixed(2)} m²`, "Area"]}
+                      labelFormatter={(l) => `U = ${l} W/m²K`}
+                    />
+                    <Bar dataKey="area" fill="#1C7BD9" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

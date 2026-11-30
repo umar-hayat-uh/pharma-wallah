@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Droplets, Eraser } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -570,131 +569,139 @@ export default function DissolutionRateConstantCalculatorPage() {
             <CalcSection title="Graphs" description="Every experimental observation is plotted; hover or tap a point for its exact value.">
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <ChartPanel title="Corrected Concentration vs Time" footer={`Every reading you entered, in ${unit}.`}>
-                  <LineChart data={chart.concentration.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.concentration.axis.domain}
-                      ticks={chart.concentration.axis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.concentration.axis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={64}
-                      label={{ value: `Corrected conc. (${unit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <ConcentrationTip active={props.active} payload={props.payload} />} />
-                    <Line type="linear" dataKey="y" name="Corrected concentration" stroke={CHART.primary} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.primary, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
-                  </LineChart>
+                  {({ CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis }) => (
+                    <LineChart data={chart.concentration.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="x"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                      />
+                      <YAxis
+                        type="number"
+                        domain={chart.concentration.axis.domain}
+                        ticks={chart.concentration.axis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.concentration.axis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={64}
+                        label={{ value: `Corrected conc. (${unit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <ConcentrationTip active={props.active} payload={props.payload} />} />
+                      <Line type="linear" dataKey="y" name="Corrected concentration" stroke={CHART.primary} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.primary, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+                    </LineChart>
+                  )}
                 </ChartPanel>
 
                 <ChartPanel title="Midpoint Concentration vs Time" footer="Each interval's mean concentration — the x used by the reported k.">
-                  <LineChart data={chart.midpoint.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.midpoint.axis.domain}
-                      ticks={chart.midpoint.axis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.midpoint.axis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={64}
-                      label={{ value: `Midpoint (${unit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <MidpointTip active={props.active} payload={props.payload} />} />
-                    <Line type="linear" dataKey="y" name="Midpoint" stroke={CHART.line} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.line, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
-                  </LineChart>
+                  {({ CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis }) => (
+                    <LineChart data={chart.midpoint.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="x"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                      />
+                      <YAxis
+                        type="number"
+                        domain={chart.midpoint.axis.domain}
+                        ticks={chart.midpoint.axis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.midpoint.axis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={64}
+                        label={{ value: `Midpoint (${unit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <MidpointTip active={props.active} payload={props.payload} />} />
+                      <Line type="linear" dataKey="y" name="Midpoint" stroke={CHART.line} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.line, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+                    </LineChart>
+                  )}
                 </ChartPanel>
 
                 <ChartPanel
                   title="Rate of Concentration Change vs Time"
                   footer="Negative values are plotted as measured; the solid rule is dC/dt = 0. The final observation has no rate."
                 >
-                  <LineChart data={chart.rate.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.rate.axis.domain}
-                      ticks={chart.rate.axis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.rate.axis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={64}
-                      label={{ value: `dC/dt (${unit}/${timeUnit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <RateTip active={props.active} payload={props.payload} />} />
-                    <ReferenceLine y={0} stroke={CHART.axis} strokeWidth={1.5} />
-                    <Line type="linear" dataKey="y" name="dC/dt" stroke={CHART.accent} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.accent, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
-                  </LineChart>
+                  {({ CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis }) => (
+                    <LineChart data={chart.rate.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="x"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                      />
+                      <YAxis
+                        type="number"
+                        domain={chart.rate.axis.domain}
+                        ticks={chart.rate.axis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.rate.axis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={64}
+                        label={{ value: `dC/dt (${unit}/${timeUnit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <RateTip active={props.active} payload={props.payload} />} />
+                      <ReferenceLine y={0} stroke={CHART.axis} strokeWidth={1.5} />
+                      <Line type="linear" dataKey="y" name="dC/dt" stroke={CHART.accent} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.accent, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+                    </LineChart>
+                  )}
                 </ChartPanel>
 
                 <ChartPanel
                   title="Dissolution Rate Constant vs Time"
                   footer={average ? `Dashed rule: average k = ${show(average.value)} over ${average.indexes.length} row${average.indexes.length === 1 ? "" : "s"}.` : "No average is available for this data."}
                 >
-                  <LineChart data={chart.k.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.k.axis.domain}
-                      ticks={chart.k.axis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.k.axis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={64}
-                      label={{ value: "k (midpoint method)", angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <KTip active={props.active} payload={props.payload} />} />
-                    {average && (
-                      <ReferenceLine
-                        y={average.value}
-                        stroke={CHART.line}
-                        strokeWidth={1.5}
-                        strokeDasharray="6 4"
-                        label={{ value: `avg ${show(average.value)}`, position: "insideTopRight", fontSize: 11, fill: CHART.line }}
+                  {({ CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis }) => (
+                    <LineChart data={chart.k.data} margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="x"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: `Time (${timeUnit})`, position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
                       />
-                    )}
-                    <Line type="linear" dataKey="y" name="k" stroke={CHART.primary} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.primary, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
-                  </LineChart>
+                      <YAxis
+                        type="number"
+                        domain={chart.k.axis.domain}
+                        ticks={chart.k.axis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.k.axis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={64}
+                        label={{ value: "k (midpoint method)", angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <KTip active={props.active} payload={props.payload} />} />
+                      {average && (
+                        <ReferenceLine
+                          y={average.value}
+                          stroke={CHART.line}
+                          strokeWidth={1.5}
+                          strokeDasharray="6 4"
+                          label={{ value: `avg ${show(average.value)}`, position: "insideTopRight", fontSize: 11, fill: CHART.line }}
+                        />
+                      )}
+                      <Line type="linear" dataKey="y" name="k" stroke={CHART.primary} strokeWidth={2.2} dot={{ r: 3.5, fill: CHART.primary, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+                    </LineChart>
+                  )}
                 </ChartPanel>
               </div>
             </CalcSection>

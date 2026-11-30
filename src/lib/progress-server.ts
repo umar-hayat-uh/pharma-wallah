@@ -1,5 +1,6 @@
 // src/lib/progress-server.ts
-import { createServiceSupabaseClient } from "@/lib/supabase-server";
+// Type-only: the caller passes its own service-role client in.
+import type { createServiceSupabaseClient } from "@/lib/supabase-server";
 import { redis, progressCacheKey } from "@/lib/redis";
 
 export type ProgressEventPayload = {
@@ -53,48 +54,138 @@ export async function invalidateProgressCache(userId: string): Promise<void> {
   }
 }
 
+type ServiceClient = Awaited<ReturnType<typeof createServiceSupabaseClient>>;
+type ProgressUser = { id: string; email?: string | null; user_metadata?: any };
+
 /**
- * Applies a single progress event for a user: ensures a `progress` row
- * exists, upserts/inserts into the relevant child table, writes a matching
- * activity_log entry with a human-readable label, and bumps total_time_spent_min.
+ * Applies a single progress event: ensures a `progress` row exists, writes the
+ * child table, an activity_log row with a human-readable label, and bumps
+ * total_time_spent_min. Throws on any failure.
  *
- * Shared by both the single-event POST route and the batched route so the
- * two paths can never drift in behaviour.
+ * A batch of one — the single-event POST route, the osteology submit route and
+ * the batched route all go through `applyProgressEvents`, so they can never
+ * drift in behaviour.
  */
 export async function applyProgressEvent(
-  supabase: Awaited<ReturnType<typeof createServiceSupabaseClient>>,
-  user: { id: string; email?: string | null; user_metadata?: any },
+  supabase: ServiceClient,
+  user: ProgressUser,
   payload: ProgressEventPayload
 ): Promise<void> {
-  validateEvent(payload);
-  const { type, ...rest } = payload;
+  const [err] = await applyProgressEvents(supabase, user, [payload]);
+  if (err) throw err;
+}
 
-  const { data: existing, error: fetchErr } = await supabase
-    .from("progress")
-    .select("id, total_time_spent_min")
-    .eq("user_id", user.id)
-    .maybeSingle();
+/**
+ * Applies several progress events with a fixed number of database round trips
+ * (2026-11-30, performance Phase 3). It used to be one applyProgressEvent per
+ * event, IN ORDER — read `progress`, write the child row, insert activity_log,
+ * update `progress` — so a 25-event batch was ~100 sequential round trips.
+ *
+ * Now, whatever the batch size:
+ *   1. read (or create) the user's `progress` row once — this is what had to be
+ *      sequential: two events of a brand-new account each inserting a row;
+ *   2. child-table writes in parallel (they only need the row's id; upserts on
+ *      the same key are order-independent — `completed` is only ever set);
+ *   3. ONE activity_log insert for every event whose child write succeeded,
+ *      timestamps 1 ms apart so the feed keeps the events' order;
+ *   4. ONE `progress` update, adding the time of the events that got this far.
+ *
+ * Returns one entry per event: null when it was applied, otherwise the error.
+ * An event fails exactly when one of its writes fails, as before; a failure at
+ * a shared step (1, 3, 4) fails every event that depended on it.
+ */
+export async function applyProgressEvents(
+  supabase: ServiceClient,
+  user: ProgressUser,
+  events: ProgressEventPayload[]
+): Promise<(unknown | null)[]> {
+  const errors: (unknown | null)[] = events.map((e) => {
+    try {
+      validateEvent(e);
+      return null;
+    } catch (err) {
+      return err;
+    }
+  });
+  const pending = () => events.map((_, i) => i).filter((i) => errors[i] === null);
+  const failAll = (idx: number[], err: unknown) => idx.forEach((i) => (errors[i] = err));
+  if (pending().length === 0) return errors;
 
-  if (fetchErr) throw fetchErr;
-
-  let progressId = existing?.id;
-
-  if (!progressId) {
-    const { data: newProgress, error: insertError } = await supabase
+  // 1. The user's progress row.
+  let progressId: string | undefined;
+  let baseTime = 0;
+  try {
+    const { data: existing, error: fetchErr } = await supabase
       .from("progress")
-      .insert({
-        user_id: user.id,
-        email: user.email,
-        display_name: user.user_metadata?.full_name ?? user.email,
-        avatar_url: user.user_metadata?.avatar_url,
-      })
-      .select("id")
-      .single();
+      .select("id, total_time_spent_min")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    progressId = existing?.id;
+    baseTime = existing?.total_time_spent_min || 0;
 
-    if (insertError) throw insertError;
-    progressId = newProgress?.id;
+    if (!progressId) {
+      const { data: newProgress, error: insertError } = await supabase
+        .from("progress")
+        .insert({
+          user_id: user.id,
+          email: user.email,
+          display_name: user.user_metadata?.full_name ?? user.email,
+          avatar_url: user.user_metadata?.avatar_url,
+        })
+        .select("id")
+        .single();
+      if (insertError) throw insertError;
+      progressId = newProgress?.id;
+    }
+  } catch (err) {
+    failAll(pending(), err);
+    return errors;
   }
 
+  // 2. Child tables, in parallel. "activity" events have no child table: their
+  // activity_log row is written in step 3 with everyone else's.
+  const childIdx = pending();
+  const settled = await Promise.allSettled(
+    childIdx.map((i) => writeChildRow(supabase, progressId!, events[i]))
+  );
+  settled.forEach((r, k) => {
+    if (r.status === "rejected") errors[childIdx[k]] = r.reason;
+  });
+
+  // 3. One activity_log insert.
+  const logIdx = pending();
+  if (logIdx.length > 0) {
+    const t0 = Date.now();
+    const rows = logIdx.map((i, k) => activityRow(user.id, events[i], new Date(t0 + k).toISOString()));
+    const { error } = await supabase.from("activity_log").insert(rows);
+    if (error) failAll(logIdx, error);
+  }
+
+  // 4. One progress update.
+  const doneIdx = pending();
+  if (doneIdx.length > 0) {
+    const timeToAdd = doneIdx.reduce((sum, i) => {
+      const t = events[i].timeSpentMin;
+      return sum + (typeof t === "number" ? t : 0);
+    }, 0);
+    const now = new Date().toISOString();
+    const { error: updateErr } = await supabase
+      .from("progress")
+      .update({ last_active_at: now, total_time_spent_min: baseTime + timeToAdd, updated_at: now })
+      .eq("id", progressId);
+    if (updateErr) failAll(doneIdx, updateErr);
+  }
+
+  return errors;
+}
+
+async function writeChildRow(
+  supabase: ServiceClient,
+  progressId: string,
+  payload: ProgressEventPayload
+): Promise<void> {
+  const { type, ...rest } = payload;
   switch (type) {
     case "unit": {
       const { error } = await supabase.from("unit_progress").upsert(
@@ -112,7 +203,7 @@ export async function applyProgressEvent(
         { onConflict: "progress_id, unit_id" }
       );
       if (error) throw error;
-      break;
+      return;
     }
     case "flashcard": {
       const { error } = await supabase.from("flashcard_progress").upsert(
@@ -126,7 +217,7 @@ export async function applyProgressEvent(
         { onConflict: "progress_id, category" }
       );
       if (error) throw error;
-      break;
+      return;
     }
     case "quiz": {
       const { error } = await supabase.from("quiz_attempts").insert({
@@ -139,7 +230,7 @@ export async function applyProgressEvent(
         attempted_at: new Date().toISOString(),
       });
       if (error) throw error;
-      break;
+      return;
     }
     case "spotting": {
       const { error } = await supabase.from("spotting_progress").upsert(
@@ -152,48 +243,40 @@ export async function applyProgressEvent(
         { onConflict: "progress_id, lesson_id" }
       );
       if (error) throw error;
-      break;
+      return;
     }
-    case "activity": {
-      const { error } = await supabase.from("activity_log").insert({
-        user_id: user.id,
-        type: (rest.type as string) || "generic",
-        label: (rest.label as string) || "",
-        href: (rest.href as string) || "",
-        timestamp: new Date().toISOString(),
-      });
-      if (error) throw error;
-      break;
-    }
+    case "activity":
+      return;
   }
+}
 
-  // Human-readable label for the feed — this is what DashboardTabs.tsx's
-  // FeedTab renders instead of the raw event type.
-  if (type !== "activity") {
-    const activityLabel: Record<string, string> = {
-      unit: `${rest.completed === true ? "Finished" : "Visited"}: ${(rest.unitTitle as string) || (rest.unitId as string)}`,
-      flashcard: `Practiced flashcards: ${rest.category}`,
-      quiz: `Quiz: ${rest.subject} – ${rest.score}/${rest.total}`,
-      spotting: `Spotting: ${(rest.lessonTitle as string) || (rest.lessonId as string)}`,
-    };
-    const { error } = await supabase.from("activity_log").insert({
-      user_id: user.id,
-      type,
-      label: activityLabel[type] || type,
+/**
+ * The activity_log row for an event. An "activity" event is logged as sent;
+ * every other type gets the human-readable label DashboardTabs.tsx's FeedTab
+ * renders instead of the raw event type.
+ */
+export function activityRow(userId: string, payload: ProgressEventPayload, timestamp: string) {
+  const { type, ...rest } = payload;
+  if (type === "activity") {
+    return {
+      user_id: userId,
+      type: (rest.type as string) || "generic",
+      label: (rest.label as string) || "",
       href: (rest.href as string) || "",
-      timestamp: new Date().toISOString(),
-    });
-    if (error) throw error;
+      timestamp,
+    };
   }
-
-  const timeToAdd = typeof rest.timeSpentMin === "number" ? rest.timeSpentMin : 0;
-  const { error: updateErr } = await supabase
-    .from("progress")
-    .update({
-      last_active_at: new Date().toISOString(),
-      total_time_spent_min: (existing?.total_time_spent_min || 0) + timeToAdd,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", progressId);
-  if (updateErr) throw updateErr;
+  const activityLabel: Record<string, string> = {
+    unit: `${rest.completed === true ? "Finished" : "Visited"}: ${(rest.unitTitle as string) || (rest.unitId as string)}`,
+    flashcard: `Practiced flashcards: ${rest.category}`,
+    quiz: `Quiz: ${rest.subject} – ${rest.score}/${rest.total}`,
+    spotting: `Spotting: ${(rest.lessonTitle as string) || (rest.lessonId as string)}`,
+  };
+  return {
+    user_id: userId,
+    type,
+    label: activityLabel[type] || type,
+    href: (rest.href as string) || "",
+    timestamp,
+  };
 }

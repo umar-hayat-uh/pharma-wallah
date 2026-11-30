@@ -1,6 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { serviceGate } from "@/lib/service-gate";
+import { checkLimit, clientIp, colonyScanLimiter } from "@/lib/rateLimit";
+
+/*
+ * Kept for Android app v1.0–1.2, which still call it (the website and later apps
+ * count colonies on the device). Hardened 2026-11-30 (performance phase 1)
+ * without changing the request or response shape those apps expect:
+ * a per-IP limit (src/lib/rateLimit.ts), a size and type check on the image, a
+ * deadline on the Gemini call, and Gemini's own quota reported as "busy" (503)
+ * rather than as a generic failure. Every refusal is still `{ error }`, which
+ * the old apps already display.
+ */
+const MAX_IMAGE_CHARS = 8_000_000; // ~6 MB of image, above a Netlify function's 6 MB body ceiling
+const IMAGE_TYPE = /^image\/[a-z0-9.+-]+$/i;
+const GEMINI_DEADLINE_MS = 30_000;
+
 // POST /api/scan-colonies
 // Body: { imageBase64: string, mediaType?: string }
 // Returns: { colonyCount: number, confidence: 'high'|'medium'|'low', confidencePercent: number, reasoning: string }
@@ -13,11 +28,25 @@ export async function POST(request: NextRequest) {
     const off = serviceGate("gemini");
     if (off) return off;
 
+    const { success: allowed } = await checkLimit(colonyScanLimiter, clientIp(request.headers));
+    if (!allowed) {
+        return NextResponse.json(
+            { error: 'Too many plates scanned from this connection. Wait a few minutes and try again.' },
+            { status: 429 }
+        );
+    }
+
     try {
         const { imageBase64, mediaType } = await request.json();
 
         if (!imageBase64 || typeof imageBase64 !== 'string') {
             return NextResponse.json({ error: 'No image provided' }, { status: 400 });
+        }
+        if (imageBase64.length > MAX_IMAGE_CHARS) {
+            return NextResponse.json({ error: 'This photo is too large. Try a smaller picture.' }, { status: 413 });
+        }
+        if (mediaType !== undefined && (typeof mediaType !== 'string' || !IMAGE_TYPE.test(mediaType))) {
+            return NextResponse.json({ error: 'The file is not an image.' }, { status: 400 });
         }
 
         const apiKey = process.env.GEMINI_API_KEY;
@@ -73,11 +102,19 @@ If no petri dish or culture plate is visible in the image, respond with exactly:
                     temperature: 0.2,
                 },
             }),
+            signal: AbortSignal.timeout(GEMINI_DEADLINE_MS),
         });
 
         if (!response.ok) {
             const errText = await response.text();
             console.error('Gemini API error:', errText);
+            // 429 = Gemini's project-wide free-tier quota (5 a minute); it clears in about a minute.
+            if (response.status === 429) {
+                return NextResponse.json(
+                    { error: 'The image analysis service is busy. Try again in about a minute.' },
+                    { status: 503 }
+                );
+            }
             return NextResponse.json({ error: 'The image analysis service is unavailable right now.' }, { status: 502 });
         }
 
@@ -113,6 +150,9 @@ If no petri dish or culture plate is visible in the image, respond with exactly:
         });
     } catch (err) {
         console.error('scan-colonies route error:', err);
+        if ((err as Error)?.name === 'TimeoutError') {
+            return NextResponse.json({ error: 'The analysis took too long. Try again.' }, { status: 504 });
+        }
         return NextResponse.json({ error: 'Unexpected server error while analyzing the image.' }, { status: 500 });
     }
 }

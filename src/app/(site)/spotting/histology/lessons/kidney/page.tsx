@@ -29,7 +29,7 @@ const THEORY = (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
       <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
         <img
-          src="/images/spotting/histology/kidney.jpg"
+          src="/images/spotting/histology/kidney.webp"
           alt="Low magnification overview of kidney showing cortex and medulla"
           className="w-full h-auto rounded-lg shadow-sm"
         />
@@ -39,7 +39,7 @@ const THEORY = (
       </figure>
       <figure className="bg-gray-50 rounded-xl p-2 border border-gray-200">
         <img
-          src="/images/spotting/histology/kidney-high.jpg"
+          src="/images/spotting/histology/kidney-high.webp"
           alt="High magnification of renal corpuscle and surrounding tubules"
           className="w-full h-auto rounded-lg shadow-sm"
         />

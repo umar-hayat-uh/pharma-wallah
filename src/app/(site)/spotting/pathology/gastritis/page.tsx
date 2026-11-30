@@ -118,8 +118,8 @@ const DATA: {
     "Lymphoid follicles (especially in H. pylori)",
   ],
   images: [
-    "/images/spotting/pathology/gastritis.jpg",
-    "/images/spotting/pathology/gastritis-high.jpg",
+    "/images/spotting/pathology/gastritis.webp",
+    "/images/spotting/pathology/gastritis-high.webp",
   ],
   prev: { id: "chronic-cholecystitis", title: "Chronic Cholecystitis" },
   next: { id: "peptic-ulcer", title: "Peptic Ulcer" },

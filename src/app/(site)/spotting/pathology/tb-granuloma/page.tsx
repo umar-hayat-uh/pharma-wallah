@@ -120,7 +120,7 @@ const DATA: {
   ],
   images: [
     "/images/spotting/pathology/tb-granuloma-sample.jpg",
-    "/images/spotting/pathology/tb-granuloma-high.jpg",
+    "/images/spotting/pathology/tb-granuloma-high.webp",
   ],
   prev: { id: "peptic-ulcer", title: "Peptic Ulcer" },
   next: { id: "leiomyoma", title: "Leiomyoma" },

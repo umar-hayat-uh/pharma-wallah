@@ -66,7 +66,7 @@ server (dev draws a placeholder per placement).
 | Course lesson — end | same file | `_LESSON` | 1 → **3–5 per lesson in total** |
 | Calculator `aside` | each tool page | `_CALCULATOR` | 1 |
 | Calculator — before the FAQ | `CalcFaq` in `src/components/calculators/CalcAbout.tsx` (all 105 tools use it) | `_CALCULATOR_INLINE`, falls back to `_CALCULATOR` | 1 |
-| Calculator — footer band | `src/app/(site)/calculation-tools/(tools)/layout.tsx` | `_CALCULATOR_FOOTER` | 1 → **3 per calculator** |
+| Calculator — footer band | `src/app/(site)/calculation-tools/tool-frame.tsx` (rendered by each tool's generated layout) | `_CALCULATOR_FOOTER` | 1 → **3 per calculator** |
 | Calculator hub | `src/app/(site)/calculation-tools/HubCatalogue.tsx` — top, then before subjects 4, 7, 10 | `_LIST` | **4** |
 | Histology lessons (template) | `src/components/spotting/HistologyLessonTemplate/index.tsx` | `_LESSON` | **3** |
 | Pathology lessons (15 pages) | each `spotting/pathology/*/page.tsx` | `_LESSON` | **3** |
@@ -109,7 +109,7 @@ exactly these pages and ignore the list.
    - below or beside the thing the visitor came for, never where it reads as part of the UI.
 4. **Reserve the space.** Pass a `min-h-*` class (the home bands use `min-h-[280px]`) so nothing
    shifts when the ad loads.
-5. **To cover every calculator at once, edit the `(tools)/layout.tsx` — not 89 pages.** It is
+5. **To cover every calculator at once, edit `tool-frame.tsx` — not 89 pages.** It is
    web-only by construction (gotcha 28).
 6. **Verify** (below), then knowledge-sync: this skill's table, `MEMORY.md`, `ROADMAP.md`
    Phase 4.6, and a `CLAUDE.md` work-log entry.
@@ -118,7 +118,7 @@ exactly these pages and ignore the list.
 
 - `src/components/calculators/AdSlot.tsx` — the component
 - `src/app/layout.tsx` — the loader script
-- `src/app/(site)/calculation-tools/(tools)/layout.tsx` — the all-89 band
+- `src/app/(site)/calculation-tools/tool-frame.tsx` (rendered by each tool's generated layout) — the all-89 band
 - `public/ads.txt`, `.env`
 - `src/app/(site)/{privacy,terms}/page.tsx` — the disclosures
 

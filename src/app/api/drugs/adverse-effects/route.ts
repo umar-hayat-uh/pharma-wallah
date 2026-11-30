@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicCache, SLOW_UPSTREAM } from "@/lib/http-cache";
 import { connectDB } from "@/lib/mongodb";
 import AdverseEffectCache from "@/lib/models/AdverseEffectCache";
 import {
@@ -14,6 +15,16 @@ import {
  *   2. Report-derived: FAERS reported reaction counts (real-world reports,
  *      NOT causation-confirmed — flagged clearly to the user)
  */
+/*
+ * CDN caching (2026-11-30, performance phase 1), for a day (SLOW_UPSTREAM): the
+ * answer depends only on `?q=`. Cached: answers from the MongoDB cache, and a
+ * live answer only when the label search succeeded AND FAERS returned reports —
+ * getReportedAdverseEvents() turns a FAERS failure into an empty list, so an
+ * answer without reports cannot be told apart from an outage and is not kept.
+ * "Not found" and errors are never cached.
+ */
+const CACHED = { headers: publicCache(SLOW_UPSTREAM) };
+
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim();
@@ -34,7 +45,7 @@ export async function GET(req: NextRequest) {
     // Check cache
     const cached = cacheReady ? await AdverseEffectCache.findOne({ queryKey }).catch(() => null) : null;
     if (cached) {
-        return NextResponse.json({ source: "cache", found: true, result: cached });
+        return NextResponse.json({ source: "cache", found: true, result: cached }, CACHED);
     }
 
     // Fetch label and event data in parallel, but don't fail if one fails
@@ -101,5 +112,5 @@ export async function GET(req: NextRequest) {
             : undefined,
         disclaimer:
             "Adverse effect data has two sources shown separately: (1) 'Labeled adverse reactions' come from FDA-approved clinical trial data in official US drug labeling. (2) 'Reported reactions' come from FAERS, the FDA's post-market reporting system — these are voluntarily submitted reports where a causal link to the drug has NOT been confirmed, only a temporal association was reported. Higher report counts do not necessarily mean higher risk. This data is US-market based and may not reflect Pakistan-specific formulations. Not a substitute for pharmacist or physician judgment.",
-    });
+    }, !labelError && !eventError && reportedReactions.length > 0 ? CACHED : undefined);
 }

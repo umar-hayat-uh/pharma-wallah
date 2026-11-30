@@ -120,7 +120,7 @@ const DATA: {
   ],
   images: [
     "/images/spotting/pathology/hodgkin-lymphoma-sample.jpg",
-    "/images/spotting/pathology/hodgkin-lymphoma.jpg",
+    "/images/spotting/pathology/hodgkin-lymphoma.webp",
   ],
   prev: { id: "squamous-cell-carcinoma", title: "Squamous Cell Carcinoma" },
   next: { id: "adenocarcinoma", title: "Adenocarcinoma" },

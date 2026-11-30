@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState } from "react";
 import { FlaskConical } from "lucide-react";
-import { CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   CalculatorShell,
@@ -508,81 +507,85 @@ export default function DissolutionCalculatorPage() {
 
               <TabsContent value="concentration">
                 <ChartPanel title="Time vs corrected concentration" footer="The graph on the downloaded card and printout follows the tab selected here.">
-                  <LineChart data={chart.data} margin={{ top: 8, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="time"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: "Time (min)", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.concAxis.domain}
-                      ticks={chart.concAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.concAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={60}
-                      label={{ value: `Corrected conc. (${result.unit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <ConcTip active={props.active} payload={props.payload} />} />
-                    <Legend verticalAlign="top" height={28} iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
-                    <Line
-                      type="linear"
-                      dataKey="corrected"
-                      name={`Corrected concentration (${result.unit})`}
-                      stroke={CHART.primary}
-                      strokeWidth={2.2}
-                      dot={{ r: 4, fill: CHART.primary, stroke: "#fff", strokeWidth: 1.5 }}
-                      activeDot={{ r: 5 }}
-                      isAnimationActive={false}
-                    />
-                  </LineChart>
+                  {({ CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis }) => (
+                    <LineChart data={chart.data} margin={{ top: 8, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="time"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: "Time (min)", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                      />
+                      <YAxis
+                        type="number"
+                        domain={chart.concAxis.domain}
+                        ticks={chart.concAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.concAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={60}
+                        label={{ value: `Corrected conc. (${result.unit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <ConcTip active={props.active} payload={props.payload} />} />
+                      <Legend verticalAlign="top" height={28} iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+                      <Line
+                        type="linear"
+                        dataKey="corrected"
+                        name={`Corrected concentration (${result.unit})`}
+                        stroke={CHART.primary}
+                        strokeWidth={2.2}
+                        dot={{ r: 4, fill: CHART.primary, stroke: "#fff", strokeWidth: 1.5 }}
+                        activeDot={{ r: 5 }}
+                        isAnimationActive={false}
+                      />
+                    </LineChart>
+                  )}
                 </ChartPanel>
               </TabsContent>
 
               <TabsContent value="release">
                 <ChartPanel title="Time vs % drug release" footer="The graph on the downloaded card and printout follows the tab selected here.">
-                  <LineChart data={chart.data} margin={{ top: 8, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis
-                      type="number"
-                      dataKey="time"
-                      domain={chart.xAxis.domain}
-                      ticks={chart.xAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      label={{ value: "Time (min)", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
-                    />
-                    <YAxis
-                      type="number"
-                      domain={chart.releaseAxis.domain}
-                      ticks={chart.releaseAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.releaseAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={52}
-                      label={{ value: "% Drug release (%)", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <ReleaseTip active={props.active} payload={props.payload} />} />
-                    <Legend verticalAlign="top" height={28} iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
-                    <Line
-                      type="linear"
-                      dataKey="percent"
-                      name="% Drug release"
-                      stroke={CHART.line}
-                      strokeWidth={2.2}
-                      dot={{ r: 4, fill: CHART.line, stroke: "#fff", strokeWidth: 1.5 }}
-                      activeDot={{ r: 5 }}
-                      isAnimationActive={false}
-                    />
-                  </LineChart>
+                  {({ CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis }) => (
+                    <LineChart data={chart.data} margin={{ top: 8, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis
+                        type="number"
+                        dataKey="time"
+                        domain={chart.xAxis.domain}
+                        ticks={chart.xAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.xAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        label={{ value: "Time (min)", position: "insideBottom", offset: -16, fontSize: 12, fill: CHART.ink }}
+                      />
+                      <YAxis
+                        type="number"
+                        domain={chart.releaseAxis.domain}
+                        ticks={chart.releaseAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.releaseAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={52}
+                        label={{ value: "% Drug release (%)", angle: -90, position: "insideLeft", offset: 10, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <ReleaseTip active={props.active} payload={props.payload} />} />
+                      <Legend verticalAlign="top" height={28} iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+                      <Line
+                        type="linear"
+                        dataKey="percent"
+                        name="% Drug release"
+                        stroke={CHART.line}
+                        strokeWidth={2.2}
+                        dot={{ r: 4, fill: CHART.line, stroke: "#fff", strokeWidth: 1.5 }}
+                        activeDot={{ r: 5 }}
+                        isAnimationActive={false}
+                      />
+                    </LineChart>
+                  )}
                 </ChartPanel>
               </TabsContent>
             </Tabs>

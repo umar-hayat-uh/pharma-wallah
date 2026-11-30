@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useMemo, useState } from "react";
 import { Check, Copy, Filter, RefreshCw } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -578,28 +578,32 @@ Generated: ${new Date().toLocaleString()}`;
                     description="How Cockcroft-Gault falls with age if weight and creatinine stayed the same."
                 >
                     <div className="h-64 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={calculations.trajectoryData} margin={{ top: 5, right: 12, left: 0, bottom: 20 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                                <XAxis
-                                    dataKey="age"
-                                    fontSize={11}
-                                    tickMargin={6}
-                                    label={{ value: "Age (years)", position: "insideBottom", offset: -12, fontSize: 11, fill: "#6b7280" }}
-                                />
-                                <YAxis
-                                    fontSize={11}
-                                    width={44}
-                                    label={{ value: "CrCl (mL/min)", angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: "#6b7280" }}
-                                />
-                                <Tooltip
-                                    formatter={(value) => (typeof value === "number" ? [`${value.toFixed(1)} mL/min`, "CrCl"] : ["N/A", "CrCl"])}
-                                    labelFormatter={(label) => `Age ${label}`}
-                                    contentStyle={{ borderRadius: "8px", border: "1px solid #e5e7eb", fontSize: "12px" }}
-                                />
-                                <Line type="monotone" dataKey="clearance" stroke="#2563eb" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={calculations.trajectoryData} margin={{ top: 5, right: 12, left: 0, bottom: 20 }}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                                    <XAxis
+                                        dataKey="age"
+                                        fontSize={11}
+                                        tickMargin={6}
+                                        label={{ value: "Age (years)", position: "insideBottom", offset: -12, fontSize: 11, fill: "#6b7280" }}
+                                    />
+                                    <YAxis
+                                        fontSize={11}
+                                        width={44}
+                                        label={{ value: "CrCl (mL/min)", angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: "#6b7280" }}
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => (typeof value === "number" ? [`${value.toFixed(1)} mL/min`, "CrCl"] : ["N/A", "CrCl"])}
+                                        labelFormatter={(label) => `Age ${label}`}
+                                        contentStyle={{ borderRadius: "8px", border: "1px solid #e5e7eb", fontSize: "12px" }}
+                                    />
+                                    <Line type="monotone" dataKey="clearance" stroke="#2563eb" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                 </CalcSection>
             )}

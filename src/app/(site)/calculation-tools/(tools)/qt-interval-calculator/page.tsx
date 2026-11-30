@@ -2,17 +2,7 @@
 
 import { useCallback, useId, useMemo, useState } from "react";
 import { Check, Copy, HeartPulse, RefreshCw } from "lucide-react";
-import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    ReferenceLine,
-    Legend,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -664,35 +654,39 @@ REFERENCES:
                     description="The same QT corrected at other rates. Dashed red: 500 ms danger line; dashed green: the normal limit."
                 >
                     <div className="h-72 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 20 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                                <XAxis
-                                    dataKey="hr"
-                                    fontSize={11}
-                                    tickLine={false}
-                                    label={{ value: "Heart rate (bpm)", position: "insideBottom", offset: -12, fontSize: 11, fill: "#64748b" }}
-                                />
-                                <YAxis
-                                    fontSize={11}
-                                    width={44}
-                                    domain={["auto", "auto"]}
-                                    tickLine={false}
-                                    label={{ value: "QTc (ms)", angle: -90, position: "insideLeft", fontSize: 11, fill: "#64748b" }}
-                                />
-                                <Tooltip
-                                    formatter={(value) => [`${value} ms`]}
-                                    labelFormatter={(label) => `${label} bpm`}
-                                    contentStyle={{ borderRadius: "10px", border: "1px solid #cbd5e1", fontSize: "12px" }}
-                                />
-                                <Legend verticalAlign="top" height={28} iconSize={10} wrapperStyle={{ fontSize: 11 }} />
-                                <ReferenceLine y={500} stroke="#e11d48" strokeDasharray="4 4" strokeWidth={2} />
-                                <ReferenceLine y={calculations.normalCutoff} stroke="#059669" strokeDasharray="3 3" />
-                                <Line type="monotone" dataKey="Fridericia" stroke="#2563eb" strokeWidth={2.5} dot={false} />
-                                <Line type="monotone" dataKey="Bazett" stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="3 3" dot={false} />
-                                <Line type="monotone" dataKey="Framingham" stroke="#10b981" strokeWidth={1.5} dot={false} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Legend }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 20 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                    <XAxis
+                                        dataKey="hr"
+                                        fontSize={11}
+                                        tickLine={false}
+                                        label={{ value: "Heart rate (bpm)", position: "insideBottom", offset: -12, fontSize: 11, fill: "#64748b" }}
+                                    />
+                                    <YAxis
+                                        fontSize={11}
+                                        width={44}
+                                        domain={["auto", "auto"]}
+                                        tickLine={false}
+                                        label={{ value: "QTc (ms)", angle: -90, position: "insideLeft", fontSize: 11, fill: "#64748b" }}
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => [`${value} ms`]}
+                                        labelFormatter={(label) => `${label} bpm`}
+                                        contentStyle={{ borderRadius: "10px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                                    />
+                                    <Legend verticalAlign="top" height={28} iconSize={10} wrapperStyle={{ fontSize: 11 }} />
+                                    <ReferenceLine y={500} stroke="#e11d48" strokeDasharray="4 4" strokeWidth={2} />
+                                    <ReferenceLine y={calculations.normalCutoff} stroke="#059669" strokeDasharray="3 3" />
+                                    <Line type="monotone" dataKey="Fridericia" stroke="#2563eb" strokeWidth={2.5} dot={false} />
+                                    <Line type="monotone" dataKey="Bazett" stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="3 3" dot={false} />
+                                    <Line type="monotone" dataKey="Framingham" stroke="#10b981" strokeWidth={1.5} dot={false} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                 </CalcSection>
             )}

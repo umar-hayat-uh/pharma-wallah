@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { LEGACY_CALCULATOR_SLUGS } from '@/lib/legacy-slugs';
-import { needsConsent } from '@/lib/consent';
+import { needsConsent, CONSENT_REGION_COOKIE } from '@/lib/consent';
 import { isConfigured, UNAVAILABLE_MESSAGE } from '@/lib/services';
 
 /**
@@ -34,28 +34,35 @@ export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || request.headers.get('x-forwarded-host') || '';
   const isClinical = host.startsWith('clinical.');
 
-  // Forwarded to server components as request headers. `x-pathname` lets the
-  // root layout give every page its own title, description and canonical
-  // (src/lib/seo.ts) — most pages are client components and cannot export
-  // metadata themselves.
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-pathname', request.nextUrl.pathname);
-  // Ad-consent region (src/lib/consent.ts). Overwritten every time, so a client
-  // cannot send its own value.
-  if (needsConsent(request.headers.get('x-vercel-ip-country'))) requestHeaders.set('x-consent-region', '1');
-  else requestHeaders.delete('x-consent-region');
-  if (isClinical) {
-    // Set a request header so layout.tsx / page.tsx can read it server-side
-    requestHeaders.set('x-subdomain', 'clinical');
-  } else {
-    // Never trust a client-sent value.
-    requestHeaders.delete('x-subdomain');
-  }
-
-  let response = NextResponse.next({
-    request: { headers: requestHeaders },
-  });
+  /*
+   * Nothing is forwarded to the pages any more (2026-11-30, performance
+   * Phase 4). The root layout used to read `x-pathname`, `x-subdomain` and
+   * `x-consent-region` from the request, and that made every page render per
+   * request. Now:
+   *   - metadata is declared per route at build time (src/lib/route-metadata.ts);
+   *   - the clinical subdomain's home is a REWRITE to the static /clinical page,
+   *     and its other pages pick their chrome in the browser (AppShell);
+   *   - the ad-consent region travels as a cookie the browser reads.
+   */
+  let response = isClinical && request.nextUrl.pathname === '/'
+    ? NextResponse.rewrite(new URL('/clinical', request.url))
+    : NextResponse.next();
   if (isClinical) response.headers.set('x-subdomain', 'clinical');
+
+  // Ad-consent region (src/lib/consent.ts). `request.geo` is filled by the host,
+  // not the visitor: Netlify's Next.js adapter copies its own edge geolocation
+  // into it (verified in @netlify/plugin-nextjs 5.16.9,
+  // edge-runtime/lib/next-request.ts), and Vercel fills it too. Netlify never
+  // sends `x-vercel-ip-country`, so before 2026-11-30 the banner silently never
+  // showed there; the header stays as the Vercel fallback. Set on every page
+  // response so the inline loader script sees it on the first view; cleared for
+  // everyone else, so a visitor who travels is not prompted forever.
+  const country = request.geo?.country ?? request.headers.get('x-vercel-ip-country');
+  if (needsConsent(country)) {
+    response.cookies.set(CONSENT_REGION_COOKIE, '1', { path: '/', sameSite: 'lax', maxAge: 60 * 60 * 24 });
+  } else if (request.cookies.has(CONSENT_REGION_COOKIE)) {
+    response.cookies.set(CONSENT_REGION_COOKIE, '', { path: '/', maxAge: 0 });
+  }
   /* ── End subdomain detection ────────────────────────────────────── */
 
   /*
@@ -166,8 +173,26 @@ function hasSupabaseAuthCookie(request: NextRequest) {
   return request.cookies.getAll().some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'));
 }
 
+/*
+ * Where middleware runs (narrowed 2026-11-30, performance phase 1). On Netlify
+ * this matcher becomes the edge function's path pattern (@netlify/plugin-nextjs
+ * registers it as `pattern`), so a request it does not match never invokes the
+ * edge function at all. Before, it ran on every 3D model, video, the APK,
+ * robots.txt, sitemap.xml and every API call — none of which use anything it does.
+ *
+ *  1. The account APIs in PROTECTED_PATHS. Their routes also authenticate
+ *     themselves (getUser → 401), so this is defence in depth, kept as it was.
+ *  2. Every page (legacy calculator 301s, the clinical-home rewrite, the
+ *     consent-region cookie, session refresh, the dashboard redirect) — not
+ *     other API routes, which use none of that and do their own auth and rate
+ *     limiting — and not files
+ *     served from public/ or _next. Next matches these case-sensitively, so
+ *     upper-case photo extensions (a camera's `.JPG`) are listed as well.
+ */
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/api/progress/:path*',
+    '/api/reviews/:path*',
+    '/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpe?g|gif|webp|avif|ico|bmp|glb|gltf|bin|hdr|ktx2|mp4|webm|mov|mp3|wav|ogg|woff2?|ttf|otf|apk|exe|zip|pdf|txt|xml|json|js|mjs|css|map|webmanifest|SVG|PNG|JPE?G|GIF|WEBP|AVIF)$).*)',
   ],
 };

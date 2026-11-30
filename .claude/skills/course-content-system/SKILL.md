@@ -156,3 +156,9 @@ confirm the markdown renders (a missing file throws at runtime, not at build) �
 ## Update Project Knowledge
 This is the current top roadmap item: update `.claude/ROADMAP.md` (Phase 2 Courses and Phase 4) and
 `CLAUDE.md` §7 with the new registered count as you go, and add a Work Log entry.
+
+## Preview images and static rendering (2026-11-30)
+A unit's `previewImage` names the ORIGINAL file; the page loads `previewSrc()` (≤1920 px WebP) and the subject page
+`previewThumb()` (800 px). After adding a preview, run `node scripts/optimize-images.mjs`
+(`scripts/preview-images.test.mts` fails otherwise). Registering a subject needs no layout work: the course routes
+already have metadata, and `generateStaticParams` prerenders the new subject and units.

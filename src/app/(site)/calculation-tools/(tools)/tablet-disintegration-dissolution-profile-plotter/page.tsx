@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Plus, RefreshCw, Tablet, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -296,31 +296,35 @@ export default function TabletProfilePlotter() {
 
             <CalcSection title="Profile plot" description="Dashed lines mark 50% and the Q = 80% acceptance level.">
                 <div className="h-72 sm:h-96">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={timePoints} margin={{ top: 16, right: 12, left: 0, bottom: 24 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                            <XAxis
-                                dataKey="time"
-                                label={{ value: "Time (minutes)", position: "insideBottom", offset: -12, fontSize: 12 }}
-                                domain={[0, "dataMax"]}
-                                tick={{ fontSize: 11 }}
-                                stroke="hsl(var(--muted-foreground))"
-                            />
-                            <YAxis
-                                label={{ value: "Percentage (%)", angle: -90, position: "insideLeft", offset: 12, fontSize: 12 }}
-                                domain={[0, 100]}
-                                tick={{ fontSize: 11 }}
-                                width={44}
-                                stroke="hsl(var(--muted-foreground))"
-                            />
-                            <Tooltip formatter={(value) => `${value}%`} />
-                            <Legend verticalAlign="top" height={28} wrapperStyle={{ fontSize: 12 }} />
-                            <ReferenceLine y={80} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "Q = 80%", position: "insideTopRight", fontSize: 11 }} />
-                            <ReferenceLine y={50} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: "50%", position: "insideTopRight", fontSize: 11 }} />
-                            <Line type="monotone" dataKey="disintegration" stroke="#2563eb" strokeWidth={3} name="Disintegration" dot={{ r: 5 }} activeDot={{ r: 7 }} />
-                            <Line type="monotone" dataKey="dissolution" stroke="#10b981" strokeWidth={3} name="Dissolution" dot={{ r: 5 }} activeDot={{ r: 7 }} />
-                        </LineChart>
-                    </ResponsiveContainer>
+                    <WithRecharts fallback={null}>
+                      {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine }) => (
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={timePoints} margin={{ top: 16, right: 12, left: 0, bottom: 24 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis
+                                    dataKey="time"
+                                    label={{ value: "Time (minutes)", position: "insideBottom", offset: -12, fontSize: 12 }}
+                                    domain={[0, "dataMax"]}
+                                    tick={{ fontSize: 11 }}
+                                    stroke="hsl(var(--muted-foreground))"
+                                />
+                                <YAxis
+                                    label={{ value: "Percentage (%)", angle: -90, position: "insideLeft", offset: 12, fontSize: 12 }}
+                                    domain={[0, 100]}
+                                    tick={{ fontSize: 11 }}
+                                    width={44}
+                                    stroke="hsl(var(--muted-foreground))"
+                                />
+                                <Tooltip formatter={(value) => `${value}%`} />
+                                <Legend verticalAlign="top" height={28} wrapperStyle={{ fontSize: 12 }} />
+                                <ReferenceLine y={80} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "Q = 80%", position: "insideTopRight", fontSize: 11 }} />
+                                <ReferenceLine y={50} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: "50%", position: "insideTopRight", fontSize: 11 }} />
+                                <Line type="monotone" dataKey="disintegration" stroke="#2563eb" strokeWidth={3} name="Disintegration" dot={{ r: 5 }} activeDot={{ r: 7 }} />
+                                <Line type="monotone" dataKey="dissolution" stroke="#10b981" strokeWidth={3} name="Dissolution" dot={{ r: 5 }} activeDot={{ r: 7 }} />
+                            </LineChart>
+                        </ResponsiveContainer>
+                      )}
+                    </WithRecharts>
                 </div>
             </CalcSection>
 

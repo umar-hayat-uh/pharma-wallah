@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { Ratelimit } from "@upstash/ratelimit";
 import { redis } from "@/lib/redis";
 import { checkLimit } from "@/lib/rateLimit";
+import { publicCache, DAILY_UPSTREAM } from "@/lib/http-cache";
 
 
 // Rate limiting is an optimisation, not a dependency: without Upstash keys
@@ -23,6 +24,13 @@ const VALID_STATUSES: TrialStatus[] = [
     "TERMINATED",
 ];
 
+/*
+ * CDN caching (2026-11-30, performance phase 1). The answer depends only on the
+ * query string, and the upstream client throws on any failure, so every 200 here
+ * is a real answer: it carries publicCache(). Trial statuses change daily, so an hour, with a day of stale-while-revalidate (DAILY_UPSTREAM).
+ * A CDN hit skips this function, its rate-limit check and the Supabase cache
+ * table read. Errors (429/400/502) are never cached.
+ */
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim();
@@ -61,7 +69,7 @@ export async function GET(req: NextRequest) {
                 .maybeSingle();
 
             if (cached) {
-                return NextResponse.json({ ...cached.response, cached: true });
+                return NextResponse.json({ ...cached.response, cached: true }, { headers: publicCache(DAILY_UPSTREAM) });
             }
         }
 
@@ -80,7 +88,7 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        return NextResponse.json({ ...result, cached: false });
+        return NextResponse.json({ ...result, cached: false }, { headers: publicCache(DAILY_UPSTREAM) });
     } catch (err) {
         console.error("ClinicalTrials route error:", err);
         return NextResponse.json(

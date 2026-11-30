@@ -7,7 +7,7 @@ import { Pen, Preloader } from "./Chrome";
 import Hero from "./Hero";
 import IndexSection from "./IndexSection";
 import { Close, Instrument, Offline, Tape } from "./Sections";
-import { useIndexMotion } from "./useIndexMotion";
+import { LITE_DEVICE_SCRIPT, useIndexMotion } from "./useIndexMotion";
 
 import "./landing.css";
 
@@ -64,7 +64,12 @@ export default function LandingPage({ battle }: { battle?: React.ReactNode }) {
   useIndexMotion(root);
 
   return (
-    <div ref={root} className={`pw-idx is-loading ${mono.variable} ${hand.variable}`}>
+    // suppressHydrationWarning: LITE_DEVICE_SCRIPT may change this div's class
+    // before React hydrates it.
+    <div ref={root} className={`pw-idx is-loading ${mono.variable} ${hand.variable}`} suppressHydrationWarning>
+      {/* Low-end phones and data saver: reduced-motion page, hero visible at
+          first paint (see isLiteDevice). Runs during HTML parsing only. */}
+      <script dangerouslySetInnerHTML={{ __html: LITE_DEVICE_SCRIPT }} suppressHydrationWarning />
       {/* Without JavaScript the effect that releases `is-loading` never runs. */}
       <noscript>
         <style>{`.pw-idx.is-loading [data-in]{visibility:visible}.pw-idx .pre{display:none}`}</style>

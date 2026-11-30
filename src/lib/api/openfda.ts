@@ -16,9 +16,27 @@
 
 const OPENFDA_BASE = "https://api.fda.gov/drug/label.json";
 const OPENFDA_EVENT_BASE = "https://api.fda.gov/drug/event.json";
-const OPENFDA_TIMEOUT = 15000; // 15 seconds
-const MAX_RETRIES = 2;
-const RETRY_DELAY = 1000; // 1 second base delay
+/*
+ * Time budget (2026-11-30, performance phase 1). Before, each call allowed 15 s
+ * and retried twice on a timeout with 1 s and 2 s waits — up to ~48 s for one
+ * call, and the adverse-effects route makes two or three of them — far past a
+ * serverless function's limit, so a slow openFDA was billed to the limit and
+ * the student still got an error. Now:
+ *  - 6 s per attempt.
+ *  - At most ONE retry, and only for failures a second attempt can fix: a
+ *    network error or a 5xx from openFDA.
+ *  - No retry after a timeout (openFDA is slow right now; waiting again
+ *    doubles the bill for the same answer), on 429 (openFDA's own rate limit
+ *    — retrying makes it worse) or on any other 4xx (the request is wrong).
+ * Worst case per call: 6 s + 0.5 s + 6 s. The return values and the errors
+ * thrown are unchanged, so every caller behaves as before.
+ */
+const OPENFDA_TIMEOUT = 6000; // 6 seconds per attempt
+const MAX_RETRIES = 1;
+const RETRY_DELAY = 500; // ms before the single retry
+
+/** A failure worth one more attempt: openFDA's server erred, or the network dropped. */
+class RetryableOpenFdaError extends Error {}
 
 export interface DrugLabelSafetyInfo {
     setId?: string;
@@ -99,14 +117,18 @@ async function fetchWithTimeout<T>(
     timeout = OPENFDA_TIMEOUT,
     retries = MAX_RETRIES
 ): Promise<T | null> {
-    const controller = new AbortController();
-    const signal = controller.signal;
-
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
-
     try {
-        const res = await fetch(url, { ...options, signal });
-        clearTimeout(timeoutId);
+        let res: Response;
+        try {
+            res = await fetch(url, { ...options, signal: AbortSignal.timeout(timeout) });
+        } catch (err: any) {
+            // A timeout is final (see the budget note above). Anything else
+            // thrown by fetch itself is a network failure, worth one retry.
+            if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+                throw new Error(`openFDA request timed out after ${timeout} ms`);
+            }
+            throw new RetryableOpenFdaError(`openFDA network error: ${err?.message ?? err}`);
+        }
 
         if (res.status === 404) {
             return null; // not found – treat as empty result
@@ -114,28 +136,22 @@ async function fetchWithTimeout<T>(
         if (res.status === 429) {
             throw new Error("Rate limit exceeded. Try again later.");
         }
+        if (res.status >= 500) {
+            throw new RetryableOpenFdaError(`HTTP ${res.status} ${res.statusText}`);
+        }
         if (!res.ok) {
             throw new Error(`HTTP ${res.status} ${res.statusText}`);
         }
 
         const data = await res.json();
         return data as T;
-    } catch (err: any) {
-        clearTimeout(timeoutId);
-
-        // If it's a timeout or network error, retry (if retries left)
-        if (
-            (err.name === "AbortError" || err.code === "ETIMEDOUT" || err.message.includes("timeout")) &&
-            retries > 0
-        ) {
-            console.warn(`openFDA request failed, retrying (${retries} left)...`);
-            await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY * (MAX_RETRIES - retries + 1)));
+    } catch (err) {
+        if (err instanceof RetryableOpenFdaError && retries > 0) {
+            console.warn(`openFDA request failed (${err.message}), retrying once...`);
+            await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
             return fetchWithTimeout<T>(url, options, timeout, retries - 1);
         }
-
         throw err;
-    } finally {
-        clearTimeout(timeoutId);
     }
 }
 

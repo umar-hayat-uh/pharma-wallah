@@ -118,7 +118,7 @@ const DATA: {
   ],
   images: [
     "/images/spotting/pathology/bph-sample.jpg",
-    "/images/spotting/pathology/bph-high.jpg",
+    "/images/spotting/pathology/bph-high.webp",
   ],
   prev: { id: "cvc-liver", title: "Chronic Venous Congestion (Liver)" },
   next: { id: "fibroadenoma", title: "Fibroadenoma" },

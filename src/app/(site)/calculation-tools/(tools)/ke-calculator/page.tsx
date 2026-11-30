@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Activity, Clock, PieChart, RefreshCw, TrendingDown } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
     CalculatorShell,
@@ -310,31 +310,35 @@ export default function KeCalculator() {
             {result && (
                 <CalcSection title="Elimination curve" description="Percentage of the drug remaining over the first 10 hours.">
                     <div className="-ml-2 h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={result.chartData} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis
-                                    dataKey="time"
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    type="number"
-                                    domain={[0, 10]}
-                                    ticks={[0, 2, 4, 6, 8, 10]}
-                                    label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
-                                />
-                                <YAxis
-                                    tick={{ fontSize: 11 }}
-                                    stroke="hsl(var(--muted-foreground))"
-                                    width={44}
-                                    label={{ value: "% remaining", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
-                                />
-                                <Tooltip
-                                    formatter={(value) => [`${Number(value).toFixed(1)}%`, "Remaining"]}
-                                    labelFormatter={(label) => `${label} h`}
-                                />
-                                <Line type="monotone" dataKey="conc" stroke="#2563EB" strokeWidth={2} dot={false} isAnimationActive={false} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        <WithRecharts fallback={null}>
+                          {({ CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis }) => (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={result.chartData} margin={{ top: 10, right: 12, left: 4, bottom: 16 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                    <XAxis
+                                        dataKey="time"
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        type="number"
+                                        domain={[0, 10]}
+                                        ticks={[0, 2, 4, 6, 8, 10]}
+                                        label={{ value: "Time (h)", position: "insideBottom", offset: -8, fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        tick={{ fontSize: 11 }}
+                                        stroke="hsl(var(--muted-foreground))"
+                                        width={44}
+                                        label={{ value: "% remaining", angle: -90, position: "insideLeft", offset: 12, fontSize: 11 }}
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => [`${Number(value).toFixed(1)}%`, "Remaining"]}
+                                        labelFormatter={(label) => `${label} h`}
+                                    />
+                                    <Line type="monotone" dataKey="conc" stroke="#2563EB" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </WithRecharts>
                     </div>
                 </CalcSection>
             )}

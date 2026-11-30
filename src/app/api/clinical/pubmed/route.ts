@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { Ratelimit } from "@upstash/ratelimit";
 import { redis } from "@/lib/redis";
 import { checkLimit } from "@/lib/rateLimit";
+import { publicCache, DAILY_UPSTREAM, SLOW_UPSTREAM } from "@/lib/http-cache";
 
 // Rate limiting is an optimisation, not a dependency: without Upstash keys
 // there is no limiter and checkLimit() lets the request through (2026-11-04).
@@ -14,6 +15,13 @@ const pubmedRatelimit = redis && new Ratelimit({
     limiter: Ratelimit.slidingWindow(10, "1 m"),
 });
 
+/*
+ * CDN caching (2026-11-30, performance phase 1). The answer depends only on the
+ * query string, and the upstream client throws on any failure, so every 200 here
+ * is a real answer: it carries publicCache(). PubMed gains new records daily, so an hour, with a day of stale-while-revalidate (DAILY_UPSTREAM). A single abstract (`?pmid=`) never changes and is kept for a day (SLOW_UPSTREAM).
+ * A CDN hit skips this function, its rate-limit check and the Supabase cache
+ * table read. Errors (429/400/502) are never cached.
+ */
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim();
@@ -35,7 +43,8 @@ export async function GET(req: NextRequest) {
     if (pmid) {
         try {
             const abstract = await getPubMedAbstract(pmid);
-            return NextResponse.json({ pmid, abstract });
+            // getPubMedAbstract() returns null when PubMed fails, so only a real abstract is kept.
+            return NextResponse.json({ pmid, abstract }, abstract ? { headers: publicCache(SLOW_UPSTREAM) } : undefined);
         } catch (err) {
             console.error("PubMed abstract fetch error:", err);
             return NextResponse.json({ error: "Failed to fetch abstract" }, { status: 502 });
@@ -57,7 +66,7 @@ export async function GET(req: NextRequest) {
             .maybeSingle();
 
         if (cached) {
-            return NextResponse.json({ ...cached.response, cached: true });
+            return NextResponse.json({ ...cached.response, cached: true }, { headers: publicCache(DAILY_UPSTREAM) });
         }
 
         const result = await searchPubMed(query, { retmax, retstart });
@@ -72,7 +81,7 @@ export async function GET(req: NextRequest) {
             { onConflict: "cache_key" }
         );
 
-        return NextResponse.json({ ...result, cached: false });
+        return NextResponse.json({ ...result, cached: false }, { headers: publicCache(DAILY_UPSTREAM) });
     } catch (err) {
         console.error("PubMed route error:", err);
         return NextResponse.json({ error: "Failed to search PubMed" }, { status: 502 });

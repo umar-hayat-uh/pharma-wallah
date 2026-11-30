@@ -3,9 +3,19 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { dbConnect } from "@/lib/mongodb";
 import Comment from "@/lib/models/Comment";
+import { checkLimit, communityWriteLimiter } from "@/lib/rateLimit";
 
 import { serviceGate } from "@/lib/service-gate";
-// ---------- simple rate limiter (unchanged) ----------
+const PAGE_SIZE = 20;
+const MAX_PAGE = 200;
+const MAX_UNIT_ID_LENGTH = 200;
+// Lesson comments are short notes; the textarea has no limit of its own.
+const MAX_TEXT_LENGTH = 2000;
+
+// ---------- per-instance backstop ----------
+// The real limit is the shared Upstash limiter in POST (it survives cold starts
+// and spans instances). This Map only matters when Redis is not configured,
+// where checkLimit() fails open.
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const LIMIT = 5;
 const WINDOW_MS = 60 * 60 * 1000;
@@ -29,22 +39,23 @@ export async function GET(req: NextRequest) {
 
   const url = new URL(req.url);
   const unitId = url.searchParams.get("unit");
-  const page = parseInt(url.searchParams.get("page") || "0");
+  const rawPage = Number(url.searchParams.get("page") ?? "0");
+  const page = Number.isFinite(rawPage) ? Math.min(Math.max(Math.trunc(rawPage), 0), MAX_PAGE) : 0;
 
-  if (!unitId) return NextResponse.json({ comments: [], hasMore: false });
+  if (!unitId || unitId.length > MAX_UNIT_ID_LENGTH) return NextResponse.json({ comments: [], hasMore: false });
 
   await dbConnect();
-  const PAGE_SIZE = 20;
-  const total = await Comment.countDocuments({ unitId });
-  const comments = await Comment.find({ unitId })
+  // One query, not countDocuments + find: ask for one row more than a page and
+  // use its presence as `hasMore` (2026-11-30).
+  const rows = await Comment.find({ unitId })
     .sort({ createdAt: -1 })
     .skip(page * PAGE_SIZE)
-    .limit(PAGE_SIZE)
+    .limit(PAGE_SIZE + 1)
     .lean();
 
   return NextResponse.json({
-    comments,
-    hasMore: (page + 1) * PAGE_SIZE < total,
+    comments: rows.slice(0, PAGE_SIZE),
+    hasMore: rows.length > PAGE_SIZE,
   });
 }
 
@@ -73,8 +84,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // 3. Rate limit
-  if (isRateLimited(user.id)) {
+  // 3. Rate limit — the shared limiter (own key space), then the backstop.
+  const { success } = await checkLimit(communityWriteLimiter, `comments:${user.id}`);
+  if (!success || isRateLimited(user.id)) {
     return NextResponse.json(
       { error: "Too many comments. Please try again later." },
       { status: 429 }
@@ -82,9 +94,21 @@ export async function POST(req: NextRequest) {
   }
 
   // 4. Parse body
-  const { unitId, text } = await req.json();
-  if (!unitId || !text || text.trim().length === 0) {
+  let body: { unitId?: unknown; text?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const { unitId, text } = body;
+  if (typeof unitId !== "string" || typeof text !== "string" || !unitId || text.trim().length === 0) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  }
+  if (unitId.length > MAX_UNIT_ID_LENGTH || text.trim().length > MAX_TEXT_LENGTH) {
+    return NextResponse.json(
+      { error: `Comments are limited to ${MAX_TEXT_LENGTH} characters.` },
+      { status: 400 }
+    );
   }
 
   // 5. Save to MongoDB

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Clock, RefreshCw } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { Button } from "@/components/ui/button";
 import {
   CalculatorShell,
@@ -269,22 +269,26 @@ export default function SterilizationCalculator() {
           description="L(t) = 10^((T − Tref) ÷ z) over 0–60 min. At a constant temperature the rate is flat; F₀ is the area under this line up to your hold time."
         >
           <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis
-                  dataKey="time"
-                  tick={{ fontSize: 12 }}
-                  label={{ value: "Time (min)", position: "insideBottom", offset: -12, fontSize: 12 }}
-                />
-                <YAxis tick={{ fontSize: 12 }} width={48} tickFormatter={(value: number) => value.toLocaleString()} />
-                <Tooltip
-                  contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }}
-                  formatter={(value) => [typeof value === "number" ? value.toFixed(4) : "N/A", "L(t)"]}
-                />
-                <Line type="monotone" dataKey="L" stroke="#10b981" strokeWidth={3} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <WithRecharts fallback={null}>
+              {({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis
+                      dataKey="time"
+                      tick={{ fontSize: 12 }}
+                      label={{ value: "Time (min)", position: "insideBottom", offset: -12, fontSize: 12 }}
+                    />
+                    <YAxis tick={{ fontSize: 12 }} width={48} tickFormatter={(value: number) => value.toLocaleString()} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }}
+                      formatter={(value) => [typeof value === "number" ? value.toFixed(4) : "N/A", "L(t)"]}
+                    />
+                    <Line type="monotone" dataKey="L" stroke="#10b981" strokeWidth={3} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           </div>
         </CalcSection>
       )}

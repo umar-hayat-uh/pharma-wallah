@@ -48,6 +48,15 @@ import {
 import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { createClient } from "@/lib/supabase";
 
+/*
+ * prefetch={false} on every site-chrome link (2026-11-30, performance Phase 4).
+ * Since the pages became static, Next prefetches a visible link's WHOLE page
+ * payload plus its JavaScript, not the ~1 KB loading stub it fetched while
+ * every page was dynamic: measured 9 prefetches / 129 KB of RSC data on a phone
+ * opening /about-us, before anything was tapped. Desktop still prefetches on
+ * hover; a tap fetches the static page from the CDN.
+ */
+
 // ─── PWA installation hook ─────────────────────────────────────────────────
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -142,7 +151,7 @@ function AppIconTile({ size }: { size: number }) {
 function AppCta({ variant, onClick }: { variant: "desktop" | "compact" | "drawer"; onClick?: () => void }) {
   if (variant === "desktop") {
     return (
-      <Link href="/download" onClick={onClick} className={`${APP_CTA_BASE} h-11 gap-2 rounded-full p-[5px]`}>
+      <Link prefetch={false} href="/download" onClick={onClick} className={`${APP_CTA_BASE} h-11 gap-2 rounded-full p-[5px]`}>
         <AppIconTile size={34} />
         <span className="flex flex-col pr-0.5 leading-none">
           {/* One word: "Android · Offline" made the CTA 220px and squeezed the
@@ -161,7 +170,7 @@ function AppCta({ variant, onClick }: { variant: "desktop" | "compact" | "drawer
 
   if (variant === "compact") {
     return (
-      <Link
+      <Link prefetch={false}
         href="/download"
         onClick={onClick}
         className={`${APP_CTA_BASE} h-10 gap-2 rounded-full p-1 pr-3.5 max-[359px]:pr-1`}
@@ -177,7 +186,7 @@ function AppCta({ variant, onClick }: { variant: "desktop" | "compact" | "drawer
   }
 
   return (
-    <Link
+    <Link prefetch={false}
       href="/download"
       onClick={onClick}
       className={`${APP_CTA_BASE} w-full gap-3 rounded-2xl p-2.5 hover:translate-y-0`}
@@ -398,7 +407,7 @@ const Header: React.FC = () => {
             ) : user ? (
               <>
                 <Button asChild size="sm" className={CTA_PILL}>
-                  <Link href="/dashboard">
+                  <Link prefetch={false} href="/dashboard">
                     <LayoutDashboard className="h-4 w-4" />
                     Dashboard
                   </Link>
@@ -416,10 +425,10 @@ const Header: React.FC = () => {
             ) : (
               <>
                 <Button asChild variant="ghost" size="sm" className="h-9 rounded-full px-4 font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950">
-                  <Link href="/signin">Sign In</Link>
+                  <Link prefetch={false} href="/signin">Sign In</Link>
                 </Button>
                 <Button asChild size="sm" className={CTA_PILL}>
-                  <Link href="/signup">
+                  <Link prefetch={false} href="/signup">
                     Sign Up
                     <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -637,7 +646,7 @@ const Header: React.FC = () => {
             <div className="mt-3 flex flex-col gap-3">
               {user ? (
                 <>
-                  <Link
+                  <Link prefetch={false}
                     href="/dashboard"
                     onClick={closeMenu}
                     className="pw-brand-btn flex items-center justify-center gap-2 w-full py-3 rounded-full text-white font-semibold text-sm"
@@ -660,7 +669,7 @@ const Header: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Link
+                  <Link prefetch={false}
                     href="/signin"
                     onClick={closeMenu}
                     className="flex items-center justify-center gap-2 w-full py-3 rounded-full border border-slate-900/15 text-slate-900 font-semibold text-sm active:bg-slate-100 transition-colors"
@@ -668,7 +677,7 @@ const Header: React.FC = () => {
                   >
                     Sign In
                   </Link>
-                  <Link
+                  <Link prefetch={false}
                     href="/signup"
                     onClick={closeMenu}
                     className="pw-brand-btn flex items-center justify-center gap-2 w-full py-3.5 rounded-full text-white font-semibold text-sm"
@@ -760,7 +769,7 @@ const MobileNavItem = ({
                   ring: "group-hover:border-blue-200",
                 };
                 return (
-                  <Link
+                  <Link prefetch={false}
                     key={j}
                     href={sub.href}
                     onClick={onClose}
@@ -788,7 +797,7 @@ const MobileNavItem = ({
           </div>
         </div>
       ) : (
-        <Link
+        <Link prefetch={false}
           href={item.href}
           onClick={onClose}
           className={`flex items-center px-4 py-3 rounded-xl text-sm font-semibold transition-colors duration-150 ${

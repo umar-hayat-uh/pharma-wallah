@@ -1,18 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  ComposedChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  ReferenceLine,
-  Scatter,
-} from "recharts";
+import { WithRecharts } from "@/components/calculators/lazy-recharts";
 import { TrendingUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -197,83 +186,87 @@ export default function DoseResponseCurveGenerator() {
       >
         <div className="h-72 w-full sm:h-96">
           {(scale === "log" ? logData : linearData).length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={scale === "log" ? logData : linearData}
-                margin={{ top: 28, right: 16, left: 4, bottom: 28 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis
-                  dataKey={scale === "log" ? "logConc" : "conc"}
-                  type="number"
-                  fontSize={11}
-                  tickCount={6}
-                  domain={scale === "log" ? ["dataMin", "dataMax"] : [0, maxConc]}
-                  tickFormatter={(v: number) => (scale === "log" ? v.toFixed(1) : String(v))}
-                  label={{
-                    value: scale === "log" ? "log₁₀ concentration (nM)" : "Concentration (nM)",
-                    position: "insideBottom",
-                    offset: -16,
-                    fontSize: 11,
-                  }}
-                />
-                <YAxis
-                  domain={[0, yDomainMax]}
-                  fontSize={11}
-                  width={48}
-                  label={{ value: "Effect (%)", angle: -90, position: "insideLeft", fontSize: 11 }}
-                />
-                <Tooltip
-                  formatter={(v) => [`${Number(v ?? 0).toFixed(1)} %`, "Effect"]}
-                  labelFormatter={(l) =>
-                    scale === "log"
-                      ? `log₁₀[C] = ${Number(l).toFixed(2)}`
-                      : `[C] = ${Number(l).toFixed(2)} nM`
-                  }
-                />
-                <Legend layout="horizontal" verticalAlign="top" align="center" wrapperStyle={{ paddingBottom: 8, fontSize: 12 }} />
-                {curves.map((curve) => (
-                  <Line
-                    key={curve.id}
-                    type="monotone"
-                    dataKey={curve.id}
-                    stroke={curve.color}
-                    strokeWidth={2.5}
-                    dot={false}
-                    name={curve.name}
-                    isAnimationActive={false}
-                  />
-                ))}
-                {showReferenceLines &&
-                  curves.map((curve) => (
-                    <ReferenceLine
-                      key={`v-${curve.id}`}
-                      x={scale === "log" ? Math.log10(safeEc50(curve.ec50)) : curve.ec50}
-                      stroke={curve.color}
-                      strokeDasharray="3 3"
-                      label={{ value: `${curve.name} EC₅₀`, position: "top", fill: curve.color, fontSize: 10 }}
+            <WithRecharts fallback={null}>
+              {({ ComposedChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, Scatter }) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart
+                    data={scale === "log" ? logData : linearData}
+                    margin={{ top: 28, right: 16, left: 4, bottom: 28 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey={scale === "log" ? "logConc" : "conc"}
+                      type="number"
+                      fontSize={11}
+                      tickCount={6}
+                      domain={scale === "log" ? ["dataMin", "dataMax"] : [0, maxConc]}
+                      tickFormatter={(v: number) => (scale === "log" ? v.toFixed(1) : String(v))}
+                      label={{
+                        value: scale === "log" ? "log₁₀ concentration (nM)" : "Concentration (nM)",
+                        position: "insideBottom",
+                        offset: -16,
+                        fontSize: 11,
+                      }}
                     />
-                  ))}
-                {showReferenceLines &&
-                  curves.map((curve) => (
-                    <ReferenceLine
-                      key={`h-${curve.id}`}
-                      y={curve.baseline + curve.emax / 2}
-                      stroke={curve.color}
-                      strokeDasharray="2 2"
-                      strokeOpacity={0.5}
+                    <YAxis
+                      domain={[0, yDomainMax]}
+                      fontSize={11}
+                      width={48}
+                      label={{ value: "Effect (%)", angle: -90, position: "insideLeft", fontSize: 11 }}
                     />
-                  ))}
-                <Scatter
-                  data={scale === "log" ? ec50PointsLog : ec50PointsLinear}
-                  dataKey="effect"
-                  fill="#0f172a"
-                  shape="circle"
-                  legendType="none"
-                  isAnimationActive={false}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+                    <Tooltip
+                      formatter={(v) => [`${Number(v ?? 0).toFixed(1)} %`, "Effect"]}
+                      labelFormatter={(l) =>
+                        scale === "log"
+                          ? `log₁₀[C] = ${Number(l).toFixed(2)}`
+                          : `[C] = ${Number(l).toFixed(2)} nM`
+                      }
+                    />
+                    <Legend layout="horizontal" verticalAlign="top" align="center" wrapperStyle={{ paddingBottom: 8, fontSize: 12 }} />
+                    {curves.map((curve) => (
+                      <Line
+                        key={curve.id}
+                        type="monotone"
+                        dataKey={curve.id}
+                        stroke={curve.color}
+                        strokeWidth={2.5}
+                        dot={false}
+                        name={curve.name}
+                        isAnimationActive={false}
+                      />
+                    ))}
+                    {showReferenceLines &&
+                      curves.map((curve) => (
+                        <ReferenceLine
+                          key={`v-${curve.id}`}
+                          x={scale === "log" ? Math.log10(safeEc50(curve.ec50)) : curve.ec50}
+                          stroke={curve.color}
+                          strokeDasharray="3 3"
+                          label={{ value: `${curve.name} EC₅₀`, position: "top", fill: curve.color, fontSize: 10 }}
+                        />
+                      ))}
+                    {showReferenceLines &&
+                      curves.map((curve) => (
+                        <ReferenceLine
+                          key={`h-${curve.id}`}
+                          y={curve.baseline + curve.emax / 2}
+                          stroke={curve.color}
+                          strokeDasharray="2 2"
+                          strokeOpacity={0.5}
+                        />
+                      ))}
+                    <Scatter
+                      data={scale === "log" ? ec50PointsLog : ec50PointsLinear}
+                      dataKey="effect"
+                      fill="#0f172a"
+                      shape="circle"
+                      legendType="none"
+                      isAnimationActive={false}
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              )}
+            </WithRecharts>
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No data — adjust the parameters or add a curve.

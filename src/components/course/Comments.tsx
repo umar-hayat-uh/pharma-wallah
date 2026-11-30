@@ -32,6 +32,12 @@ export default function Comments({ unitId }: { unitId: string }) {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The thread sits at the very end of a long lesson, and most readers never
+  // reach it. Fetching it on mount cost a serverless call and a MongoDB
+  // connection on every lesson view (2026-11-30); now it loads once the reader
+  // is within ~600 px of it.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
 
   const fetchComments = useCallback(
     async (pageNum: number, force = false) => {
@@ -81,11 +87,30 @@ export default function Comments({ unitId }: { unitId: string }) {
   );
 
   useEffect(() => {
+    const el = rootRef.current;
+    if (near || !el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: "600px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+    // authLoading: the observed node is replaced when auth finishes loading.
+  }, [near, authLoading]);
+
+  useEffect(() => {
+    if (!near) return;
     setLoading(true);
-    // Always fetch page 0 on initial mount (force = false, so cache will be used)
+    // Fetch page 0 once the thread is near (force = false, so cache will be used)
     fetchComments(0, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unitId]); // only re-run when unitId changes
+  }, [unitId, near]); // only re-run when unitId changes or the thread comes near
 
   const handleSubmit = async () => {
     if (!text.trim() || !user) return;
@@ -127,10 +152,11 @@ export default function Comments({ unitId }: { unitId: string }) {
     fetchComments(nextPage, true); // force fetch for pagination
   };
 
-  if (authLoading) return null;
+  // The empty div keeps something for the observer to watch while auth loads.
+  if (authLoading) return <div ref={rootRef} />;
 
   return (
-    <div className="mt-12 border-t border-gray-200 pt-8">
+    <div ref={rootRef} className="mt-12 border-t border-gray-200 pt-8">
       <h3 className="text-lg font-bold text-gray-900 mb-6">
         Comments ({comments.length})
       </h3>

@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Award, Eraser, FlaskConical, Star } from "lucide-react";
-import { CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BRAND_SURFACE } from "@/components/page-kit/brand";
@@ -673,32 +672,34 @@ export default function StabilityKineticsCalculatorPage() {
                     </div>
                   }
                 >
-                  <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                    <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis {...axisX} />
-                    <YAxis
-                      type="number"
-                      dataKey="y"
-                      domain={chart.percentAxis.domain}
-                      ticks={chart.percentAxis.ticks}
-                      tickFormatter={(v: number) => tickLabel(v, chart.percentAxis.ticks)}
-                      tick={AXIS_TICK}
-                      stroke={CHART.axis}
-                      width={56}
-                      label={{ value: "% Drug Remaining", angle: -90, position: "insideLeft", offset: 8, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <PercentTip active={props.active} payload={props.payload} />} />
-                    <Scatter
-                      name="Trend"
-                      data={chart.trend}
-                      line={{ stroke: CHART.line, strokeWidth: 2, strokeDasharray: "6 4" }}
-                      shape={() => <g />}
-                      legendType="none"
-                      tooltipType="none"
-                      isAnimationActive={false}
-                    />
-                    <Scatter name="Experimental" data={chart.percentPoints} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
-                  </ScatterChart>
+                  {({ CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis }) => (
+                    <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                      <XAxis {...axisX} />
+                      <YAxis
+                        type="number"
+                        dataKey="y"
+                        domain={chart.percentAxis.domain}
+                        ticks={chart.percentAxis.ticks}
+                        tickFormatter={(v: number) => tickLabel(v, chart.percentAxis.ticks)}
+                        tick={AXIS_TICK}
+                        stroke={CHART.axis}
+                        width={56}
+                        label={{ value: "% Drug Remaining", angle: -90, position: "insideLeft", offset: 8, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                      />
+                      <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <PercentTip active={props.active} payload={props.payload} />} />
+                      <Scatter
+                        name="Trend"
+                        data={chart.trend}
+                        line={{ stroke: CHART.line, strokeWidth: 2, strokeDasharray: "6 4" }}
+                        shape={() => <g />}
+                        legendType="none"
+                        tooltipType="none"
+                        isAnimationActive={false}
+                      />
+                      <Scatter name="Experimental" data={chart.percentPoints} fill={CHART.primary} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
+                    </ScatterChart>
+                  )}
                 </ChartPanel>
 
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -741,32 +742,34 @@ export default function StabilityKineticsCalculatorPage() {
                           </div>
                         }
                       >
-                        <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
-                          <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                          <XAxis {...axisX} />
-                          <YAxis
-                            type="number"
-                            dataKey="y"
-                            domain={plot.axis.domain}
-                            ticks={plot.axis.ticks}
-                            tickFormatter={(v: number) => tickLabel(v, plot.axis.ticks)}
-                            tick={AXIS_TICK}
-                            stroke={CHART.axis}
-                            width={64}
-                            label={{ value: model.yLabel, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
-                          />
-                          <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
-                          <Scatter
-                            name="Regression line"
-                            data={plot.line}
-                            line={{ stroke: color, strokeWidth: 2 }}
-                            shape={() => <g />}
-                            legendType="none"
-                            tooltipType="none"
-                            isAnimationActive={false}
-                          />
-                          <Scatter name="Experimental" data={plot.points} fill={color} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
-                        </ScatterChart>
+                        {({ CartesianGrid, Scatter, ScatterChart, Tooltip, XAxis, YAxis }) => (
+                          <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 4 }}>
+                            <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
+                            <XAxis {...axisX} />
+                            <YAxis
+                              type="number"
+                              dataKey="y"
+                              domain={plot.axis.domain}
+                              ticks={plot.axis.ticks}
+                              tickFormatter={(v: number) => tickLabel(v, plot.axis.ticks)}
+                              tick={AXIS_TICK}
+                              stroke={CHART.axis}
+                              width={64}
+                              label={{ value: model.yLabel, angle: -90, position: "insideLeft", offset: 6, fontSize: 12, fill: CHART.ink, style: { textAnchor: "middle" } }}
+                            />
+                            <Tooltip cursor={{ strokeDasharray: "3 3" }} content={(props) => <Tip active={props.active} payload={props.payload} />} />
+                            <Scatter
+                              name="Regression line"
+                              data={plot.line}
+                              line={{ stroke: color, strokeWidth: 2 }}
+                              shape={() => <g />}
+                              legendType="none"
+                              tooltipType="none"
+                              isAnimationActive={false}
+                            />
+                            <Scatter name="Experimental" data={plot.points} fill={color} stroke="#fff" strokeWidth={1.5} isAnimationActive={false} />
+                          </ScatterChart>
+                        )}
                       </ChartPanel>
                     );
                   })}
