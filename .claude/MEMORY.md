@@ -1620,6 +1620,26 @@ Traps that will otherwise be rediscovered painfully.
    real script in headless Chrome. The script still loads, and `grep netlify/scripts/hud` on the live HTML still
    finds it. If Netlify renames the frame id, the badge comes back. Hiding a Free-plan badge may breach Netlify's
    terms (owner told, 2026-11-10). Don't block the script with a CSP: that also blocks the pre-launch toolbar.
+255. **The brand mark exists only as a raster; its vector twin lives in the marketing kit (2026-11-27).**
+     `public/images/logo/logo.svg` wraps an embedded PNG, and the largest copy is `public/icons/icon-1.png`
+     (1536×1024). `~/personal/pharmawallah-marketing/video/logo-reveal/mark.js` is that mark measured into clean
+     vector paths (capsule r = 88, 15 px gap, four 25 px page strokes, spine at x = 768) and `check.py` there
+     compares the two (~97 % IoU). Reuse it for anything that must animate or scale the mark. The PNG's own
+     pixels are **#2C88C6 / #43C26E**, not the tokens `#1C7BD9` / `#21B67A`: vector work uses the tokens
+     (BRAND_KIT §4), so a vector mark beside the raster one looks slightly more saturated.
+256. **`render.mjs` (marketing kit) is no longer reel-only (2026-11-27).** A scene may set
+     `window.FORMAT = { width, height, fps }`; `--params`, `--suffix` and `--alpha` are opt-in flags. `--alpha`
+     captures on a transparent ground and writes ProRes 4444 `.mov` + VP9 `.webm` (H.264 has no alpha). Defaults
+     are unchanged: ad-04 and ad-08 stills re-rendered at 1080×1920 after the change.
+
+257. **Headless Chrome can use this laptop's GPU, but only through Vulkan (2026-11-28).** `--use-angle=vulkan
+     --enable-features=Vulkan --enable-gpu --ignore-gpu-blocklist` gives WebGL on the Intel UHD 620 and composites
+     about five times faster than SwiftShader; `--use-angle=gl` and `gl-egl` report **no WebGL**. The marketing
+     renderer exposes it as `render.mjs --gpu` (opt-in). Captures of the site's own 3D pages still use SwiftShader,
+     so the virtual labs fall to their Low tier in any headless screenshot; say so when showing one.
+258. **`public/videos/` is gitignored (2026-11-28).** The brand film's MP4 sits there because its brief named the
+     path; the ignore line keeps it from deploying with the next push (the standing rule for marketing video).
+     The source is `~/personal/pharmawallah-marketing/video/ad-10/`. Deleting the `.gitignore` line publishes it.
 
 ## 9. Working preferences (observed)
 

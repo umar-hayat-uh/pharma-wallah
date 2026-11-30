@@ -1,6 +1,6 @@
 ---
 name: reel-ads
-description: Make a 9:16 PharmaWallah reel ad (Instagram Reels / TikTok / Shorts / WhatsApp Status) with the frame-exact HTML video kit that lives OUTSIDE this repo — storyboard, real product UI, verified figures, original music, render, inspect. Use for "make an ad / reel / promo video / TikTok for X".
+description: Make a 9:16 PharmaWallah reel ad (Instagram Reels / TikTok / Shorts / WhatsApp Status) with the frame-exact HTML video kit that lives OUTSIDE this repo — storyboard, real product UI, verified figures, original music, render, inspect. Use for "make an ad / reel / promo video / TikTok for X", and for the 16:9 logo reveal / bumper and any transparent-background brand animation made with the same kit.
 ---
 
 # Reel Ads
@@ -47,10 +47,14 @@ guard. Work in `/home/umar-hayat/personal/pharmawallah-marketing/video/` (not a 
 | `ad-07/` | Animal Weight-Based Dose + Serial Dose ("Dose Calculation" / "Animal Dose Dilution" in the owner's words), 40 s (the brief asked 40): both tools typed into keystroke by keystroke (`capture.mjs`, scroll pinned), result cards cropped from viewport shots (`crop.py`) and floated out of the phone, ring → dilution-tube transition, two phones joined by an energy line, white end card |
 | `ad-08/` | "One Platform. A Whole Pharmacy Lab.", 20 s, **white ground, animated with GSAP** (one paused timeline, `render(t)` = `tl.seek(t)`): four real tools on their own example chips (Dilution, First-/Zero-Order Kinetics, Calibration Curve, Dissolution); each chart's **own SVG marks** redrawn with DrawSVG over the same chart shot bare (`capture.mjs`). New transition types (magnet assemble, container transform, 3D carousel, deck deal, column shutter) and the `"swipe"` cut sound + `"bright"` music style |
 | `ad-09/` | Virtual Osteology Lab, 30 s: **the lab's own 3D models drawn live with three.js** (`_kit/vendor/three/`, GLBs embedded in `assets/models.js`, `window.READY`), six humerus labels on Z-Anatomy's anchors in anatomical columns, real lab screens from a local production build (`capture.mjs`); the lab was not deployed, so the end card says "coming soon" / "follow for updates" |
+| `ad-10/` | **Not a reel**: "The Future of Pharmacy Learning", the 60 s brand film, **1920×1080 at 30 fps**. One file per scene (`scenes/s1…s8`), a persistent three.js world behind them (`lib/world.js`: depth-of-field particles, DNA, paracetamol, capsules, paper sheets that dissolve into particles and settle into the mark), browser-window cards holding **real captures of the live site** (`capture*.mjs` → `prep.py`), the real 3D lab rooms full-bleed, and an original 60 s score (`score.mjs`, no samples). No GSAP: every value a pure function of `t`. Preview shell with a scrubber and sound in `lib/main.js` |
+| `logo-reveal/` | **Not a reel**: the 5 s logo reveal / bumper, **1920×1080 at 60 fps** (`window.FORMAT`). No GSAP — every value a pure function of `t`; the capsule halves ride a closed-form damped spring. `mark.js` = the mark as vector geometry measured from `public/icons/icon-1.png` (`check.html` + `check.py` overlay it on the PNG: ~97 % IoU); `cues.js` = the timings, read by both `ad.html` and `sound.mjs` (procedural click / page whoosh / chime → `music.wav`). Renders with a ground (`.mp4`) and **without one** (`--alpha` → ProRes 4444 `.mov` + VP9 `.webm`; `--params ink=light` for dark footage) |
 | `ad-04/` | "Stop Calculating the Hard Way", 25 s — **the reference for real app screens**: `capture.mjs` + `cdp.mjs` drive the app export and screenshot every keystroke; one persistent 3D phone (`#rig`, keyframed in `phone(t)`) carries them through all five scenes |
 
 A scene file `ad-NN/ad.html` defines `window.DURATION`, `window.STILLS`, a `CUTS` array and
-`render(t)`. Opened in a browser **without** `?capture` it loops in real time — the quick preview.
+`render(t)`. A scene that is not a 1080×1920 / 30 fps reel also sets `window.FORMAT = { width, height, fps }`
+(render.mjs reads it; reels declare nothing). Renderer flags, all opt-in: `--params "k=v"` (added to the page URL),
+`--suffix -x` (added to every output name), `--alpha` (transparent ground → `.mov` + `.webm`, no `.mp4`). `--gpu` draws on the laptop's GPU (ANGLE on Vulkan) instead of SwiftShader: 0.2–0.75 s a frame instead of 1–4.6 s for a 1920×1080 WebGL scene; compare one still with a default one before trusting it (ad-10). Opened in a browser **without** `?capture` it loops in real time — the quick preview.
 
 **Why not Remotion** (the brief suggests it): it is a new npm dependency with nothing to add — the
 kit already gives frame-exact React-free rendering, needs only `google-chrome`, `ffmpeg` and Node
@@ -208,6 +212,17 @@ that does not exist.
   shoot the viewport and crop by `visualViewport.pageTop` (ad-08, MEMORY 212).
 - A GSAP `fromTo` whose from-state is visible (opacity > 0, a flash, a ring) shows it on **every earlier frame** when the timeline is seeked — use `set` + `to` (ad-09: a whole 3D canvas was hidden for 24 s).
 - Someone opens a half-rendered file → only trust `ad-NN.mp4`, never `*.part.mp4`.
+- Particles sit in a row at the top-left and ignore their transforms → they are inline `<span>`s; give them
+  `position: absolute; display: block` (logo-reveal).
+- Two parts that should meet square arrive a few px out of line → an under-damped spring was driving the sideways
+  offset too. Spring along the axis only; ease the sideways drift and the twist out early (logo-reveal).
+- "Is the hold really still?" compared from the MP4 says no (H.264 noise, max difference ~18) → compare the
+  renderer's PNG stills instead (`--at 4.3,4.98`): they must be identical.
+- A 16:9 WebGL film renders at 1–4.6 s a frame → the cost is Chrome compositing in software, not your `render(t)` (ad-10 measured 5 ms). Use `--gpu`. `--use-angle=gl` / `gl-egl` give **no WebGL at all** in headless Chrome here; only `vulkan` works.
+- A long live-site capture "never becomes ready" → a lazy chunk failed to load (`ChunkLoadError`) while other captures loaded the machine. Capture heavy 3D pages one at a time and reload on timeout (ad-10 `capture-labs.mjs`).
+- The virtual-lab rooms look flat in a capture → headless software rendering makes the lab drop to its Low tier. Say so; do not present it as the lab's best.
+- The owner wants a brand animation "without a background" → `--alpha`. Dark ink vanishes on dark footage, so
+  ship a light-ink version too; say that no editor was used to test the import.
 
 ## Do Not
 - Put video files, the kit or renders inside `pharma-wallah/`.
@@ -216,6 +231,7 @@ that does not exist.
 - Advertise the iOS or Windows app, or offline use of the website.
 - Embed commercial music (Montagem Gloria etc.). The owner posts `-no-music` and adds trending audio in-app.
 - Invent users, ratings, testimonials or "trusted by" figures.
+- Redraw the mark by eye. `logo-reveal/mark.js` is the measured vector; reuse it, and re-run `check.py` if you touch it.
 - Add Remotion or any npm package to the kit without asking. (GSAP is vendored as plain files since 2026-10-17, at the owner's request.)
 
 ## Update Project Knowledge

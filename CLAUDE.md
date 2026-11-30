@@ -298,6 +298,11 @@ These are conventions **observed in the code**, not aspirations.
   and `ListAgents`, and announce which shared files you are taking, before editing one.
 
 ### Recently Completed
+- **Brand film ad-10 (2026-11-28)** — "The Future of Pharmacy Learning", 60 s, 1920×1080: eight scenes over a
+  three.js world, real captures of the live site, an original score. Source outside the repo; the MP4 is also in the
+  gitignored `public/videos/`. **The sound has not been listened to.** See §8.
+- **Logo reveal (2026-11-27)** — a 5 s, 1920×1080, 60 fps animated logo with procedural sound, on the lab-white
+  ground and with no background (ProRes 4444 + WebM, dark and light lettering). Outside the repo. See §8.
 - **Pharm Chem virtual lab on Babylon.js (2026-10-22)** — the one lab migrated (others stay three.js); `?engine=three`
   for the old room. Tests 65/65, build passes; **not tested on a real phone/GPU.** See §8 and `docs/virtual-labs/BABYLON_MIGRATION.md`.
 - **Virtual Labs immersive upgrade (2026-10-21)** — experiments are now performed on the 3D equipment (engine-enforced
@@ -764,6 +769,75 @@ existing dead assets into working pages at the lowest risk-per-value ratio in th
 > Newest first. Never paste source code here. Archive entries older than ~10 into
 > `.claude/history/YYYY-MM.md`.
 
+### 2026-11-28 — ad-10 "The Future of Pharmacy Learning": the 60 s brand film
+
+"Follow protocol" + the owner's brief (a cinematic 16:9 advertisement in eight scenes, "Learn. Practice. Innovate.",
+Remotion preferred, output at `public/videos/pharmawallah-advertisement.mp4`). Mid-task: "open it in browser so i
+can see". The session was cut off by a restart during a test render and resumed the next day.
+
+**Completed** (source outside the repo, `~/personal/pharmawallah-marketing/video/ad-10/`)
+- `ad-10.mp4` (with an original score) and `ad-10-no-music.mp4`: 60 s, 1920×1080, 30 fps, H.264. The finished file is
+  also at `public/videos/pharmawallah-advertisement.mp4`, the path the brief names, and **that folder is gitignored**
+  so it does not deploy with the next push (MEMORY 258).
+- Eight scenes, one file each, over one persistent three.js world: particles with a faked depth of field, a B-form
+  DNA helix, paracetamol (the repo's own conformer), clear-coat capsules. Paper sheets with real formulas dissolve
+  into particles that settle into the mark (sampled from `mark.png`); the white tile grows into the product.
+- **Every interface is a capture of the live site**, signed out: lesson, MCQ bank, flashcards, guides, slide spotting,
+  the Dilution Calculator before and after its own example, three Virtual Labs rooms full-bleed, Prescription Reader,
+  AI Guide, the encyclopedia's Paracetamol record, the clinical hub, the Molecular Lab. End card: the site's `logo.svg`.
+- `score.mjs`: 60 s of synthesised music and sound effects on the scenes' own times (80 BPM, D minor to D major).
+- Kit: `render.mjs --gpu` (opt-in) renders on the Intel GPU through Vulkan, about five times faster (MEMORY 257).
+
+**Architecture & Decisions** — 60 s, not the title's "30-second": the storyboard is timed to 60. Brand `#1C7BD9` /
+`#21B67A`, Outfit and the scrimmed-gradient ground instead of the brief's hexes, Inter/Geist and navy (reel-ads
+rule). The HTML kit and vendored three.js instead of Remotion / R3F / Framer Motion: no new dependency. No people in
+scene 7 (no footage; stock photos are a brand "avoid"). "Everything you need to learn pharmacy." is the owner's line,
+kept, though the site publishes 4 subjects so far. No figure is added by the film; the animated `25.0000` is the
+calculator's own result, checked by hand.
+
+**Verification** — `ffprobe`: h264 1920×1080 30/1, 1800 frames, 60.000 s, yuv420p, + aac 48 kHz stereo; full decode
+with no error; the copy in `public/videos/` is byte-identical. 40 frames pulled from the MP4 and read (every scene and
+transition). Stills read in four rounds before the render (fixed: a line touching the helix, a result card over the
+readout, cards crossing text, a harsh bloom). GPU and software stills compared: mean difference 0.05 of 255. Sound:
+−14.1 LUFS, peak −0.4 dBFS, level by scene measured. **NOT verified:** the score was never listened to; the film
+was not watched on a TV, phone or YouTube; the lab rooms were captured at the lab's Low tier (software rendering).
+No app code changed (only `.gitignore`), so tsc, tests and build were not run.
+
+**Next** — owner watches it with sound; decide whether the film should be on the site (delete the `.gitignore` line).
+
+### 2026-11-27 — Logo reveal: 5 s animated logo, with and without a background
+
+"Follow protocol" + the owner's brief (1920×1080, 60 fps, 5 s: capsule halves join, book unfolds, wordmark, rule
+and tagline, hold; procedural sound). Mid-task: "open it in browser", then "we also want it without a bg … it
+should blend properly".
+
+**Completed** (outside the repo, `~/personal/pharmawallah-marketing/video/logo-reveal/`)
+- `logo-reveal.mp4` (sound) and `logo-reveal-no-music.mp4` on the lab-white dot grid; `logo-reveal-alpha.mov` /
+  `.webm` with **no background** (navy lettering, for light footage) and `logo-reveal-alpha-light.mov` / `.webm`
+  (white lettering, for dark footage). A `README.md` beside them says which file is for what.
+- The mark is drawn in vector for the first time: `mark.js`, measured from `public/icons/icon-1.png` by scanlines
+  and checked by overlay (`check.py`: blue 97.7 %, green 97.1 % IoU). The repo's logo files are all rasters (MEMORY 255).
+- Motion is plain HTML/SVG, every value a function of `t`, no library: halves on a closed-form damped spring
+  (click at 0.527 s), strokes drawn from the spine, wordmark masked by the mark's own moving edge.
+- Sound: `sound.mjs` synthesises air, a glass/ceramic click, two page whooshes, a D add-9 chime and a small echo on
+  the tagline, all placed from `cues.js`, the same file the picture reads.
+- Kit: `render.mjs` takes `window.FORMAT` (size, fps) and opt-in `--params`, `--suffix`, `--alpha` (MEMORY 256).
+
+**Architecture & Decisions** — No Remotion (new dependency; the kit already renders frame-exact). **Brand colours
+`#1C7BD9` / `#21B67A`, not the brief's `#1E78D6` / `#2ECC71`** (reel-ads rule; `--params palette=brief` renders the
+other). Ink `#0F172A` and ground `#F8FAFC` are the brief's and are existing tokens. "Pharmacy maths, Solved." is the
+home page's own h1. No count is printed. BRAND_KIT's stale headline and figures corrected.
+
+**Verification** — `ffprobe`: h264 1920×1080 60/1, 300 frames, 5.000 s (+aac 48 kHz); the `.mov` files are ProRes
+4444 `yuva444p12le`, 300 frames. Nine frames pulled from the MP4 and read. Hold: PNG frames at 4.3 s and 4.98 s are
+identical. Alpha read from the `.mov` and `.webm` (0–255, corners transparent) and frames composited over light, grey
+and dark grounds: clean edges. Sound: −17.1 LUFS, peak −1.8 dBFS, cue positions read from a spectrogram and
+per-100 ms levels. ad-04 and ad-08 stills re-rendered at 1080×1920 after the renderer change. **NOT verified:**
+the sound was never listened to (no audio output); no file was imported into a video editor; not seen on YouTube or a
+phone. No app code changed, so tsc, tests and build were not run.
+
+**Next** — owner watches it with sound and tries the `.mov` in the editor they use.
+
 ### 2026-11-10 — "Powered by Netlify" badge: a dashboard setting, not code
 
 "Follow protocol. remove the badge via script", then "we need to hide it with script". The badge is injected by
@@ -1043,212 +1117,10 @@ verified:** a real phone/Safari/GPU, signed-in progress rows, WebGL-disabled bro
 **Remaining** — faculty review per lab; real clove photomicrographs; deploy + phone check; re-run `node scripts/gen-lastmod.mjs`
 after committing (the 5 new paths have no git date yet). **Next** — commit, deploy, open one lab on a real phone.
 
-### 2026-10-18 (later) — Osteology Lab mobile fixes + ad-09 "Virtual Osteology Lab" reel
-
-User: lesson and test pages "breaking on mobile"; then the owner's 30-second reel brief for the lab; mid-task "why
-download, just use something else, do HTML" (the scratchpad holding Blender had been wiped by a session restart).
-
-**Mobile (in the repo)** — reproduced at 360/320 px: every bone/joint lesson was 200–300 px wider than the screen (a table
-in a grid item without `min-w-0`), "Metacarpophalangeal" overflowed 320 px, and the exam countdown froze while moving
-between stations (its interval was keyed on `run`, which changes on every answer). Fixed: `Card` gets `min-w-0`; long
-titles hyphenate; attachments/ligaments are stacked cards below `sm` (tables from `sm` up); the clock is keyed on the
-paper's token; a double full stop in articulations. Verified on `next start`: all 39 lessons at 360 and 320 px →
-0 overflow; spotting (10 questions) and the 30-station exam stay within the screen; timer 15:00 → 14:54 after 6 s of
-rapid navigation; screenshots read. `tsc` 0 errors; `npm run build` exit 0 (shared 88.7 kB, middleware 82.5 kB);
-osteology tests 17/17. My earlier "0 overflow at 390 px" was a false pass (MEMORY 221).
-
-**ad-09** (outside the repo, `~/personal/pharmawallah-marketing/video/ad-09/`) — 30 s, 1080×1920, 30 fps: dark hook
-(humerus · scapula · femur · knee) → light sweep → brand lockup → "EXPLORE IN 3D / IDENTIFY LANDMARKS" with five
-Z-Anatomy labels on the anterior humerus → "UNDERSTAND ARTICULATIONS" (shoulder, glenoid labrum) → deck of real lab
-screens (spotting, shoulder lesson, viva, exam) → phone (drag, tap a landmark, joint lesson) → end card. **The 3D is the
-lab's own GLBs drawn live with three.js** — bundled once into `_kit/vendor/three/` with the repo's esbuild (no install,
-no Blender); labels are projected from Z-Anatomy anchors and shown only when visible, in anatomical columns. App screens
-captured from a local production build. **The lab is not deployed**, so the end card says "coming soon" / "follow for
-updates". Kit change: `render.mjs` adds SwiftShader flags and waits on an optional `window.READY` (older ads unaffected).
-Verified: stills read around every beat (caught: canvas hidden by a seeked `fromTo`, invisible gradient subtitle, bones
-over headlines, labels crossing the bone, a ripple showing early — all fixed, MEMORY 222); `ffprobe` h264 1080×1920
-30/1, 30.0 s (+aac); −13.7 LUFS; ten frames pulled from the MP4 and read. **Not verified:** the music was never listened
-to (no audio output); no voice recorded (no TTS — script in `voiceover.srt` + README); not seen in Instagram/TikTok or on
-a phone.
-
-### 2026-10-18 — Virtual Osteology & Arthrology Lab (`/osteology-lab`)
-
-"Follow protocol" + the owner's master brief (it arrived **truncated at §14**, mid-"student dashboard"; built to
-everything up to there). Mid-task, at the user's request: removed the lab's top tab strip, and removed Antibiogram
-Simulator from the Resources menu (the page itself still exists; the clinical footer still links it).
-
-**Completed**
-- **Assets — Z-Anatomy first, as asked.** Z-Anatomy ships one `.blend`, no GLB. A committed, repeatable pipeline
-  (`scripts/osteology/`, portable Blender 4.2 headless — not a project dependency) exports 22 bone models, 17 joint
-  models (bones + capsule + named ligaments, discs, labra, menisci as separate meshes) and the full skeleton
-  (decimated, 2.2 MB). Nothing missing from any spec. **Landmark markers are Z-Anatomy's own**: the leader-line end of
-  each label, unmodified (MEMORY 214). 191 Cycles renders for spotting (never X-rays), published under content-hash
-  names. Licence CC BY-SA 4.0 + BodyParts3D, credited under every viewer and on `/osteology-lab/about#credits`.
-- **Content**: 22 bones and all 17 joints in the brief (radioulnar proximal/distal separately; first vs 2nd–5th CMC;
-  knee articulations; talocrural vs foot joints; pubic symphysis as secondary cartilaginous). 5 writing agents, then
-  5 independent fact-check agents: **33 corrections** (e.g. levator scapulae insertion, glenohumeral ligament
-  attachments, posterior talofibular ligament direction); every MCQ key and siding rule checked.
-- **Pages**: lab home, bone library + 22 lessons (viewer + searchable landmark list, side switch, views, landmark
-  fly-to), articulation explorer + 17 joint lessons (highlight any bone/ligament, frame it, hide capsule), spotting
-  practice, viva trainer (354 questions, revise list) + skeleton viva (find/explore), 8 mock-exam presets, progress,
-  about. Phone bottom bar; WebGL/Save-Data/error fallbacks; reduced motion.
-- **Integrity**: questions generated server-side from content + assets, deterministic from a seed; HMAC-signed
-  token (key derived from the service-role key — no new env var); `/check` refuses exam tokens; grading and history
-  only in `/submit`; rate limited. Progress via existing tables only (MEMORY 217).
-
-**Files** — new: `src/lib/osteology/**`, `src/components/osteology/**`, `src/app/(site)/osteology-lab/**`,
-`src/app/api/osteology/{session,check,submit}/route.ts`, `scripts/osteology/**`, `scripts/osteology.test.mts`,
-`public/models/osteology/` (40 GLB, 8.8 MB), `public/images/osteology/spotting/` (191 WebP, 2.9 MB),
-`.claude/skills/osteology-lab/`. Edited: `src/lib/content/references.ts` (+4 verified sources), `src/lib/rateLimit.ts`
-(`osteologyLimiter`), `src/lib/indexing.ts`, `src/app/sitemap.ts`, header `menuData.tsx`/`menuMeta.tsx`,
-`scripts/lib/ts-resolve.mjs` (JSON imports in tests).
-
-**Architecture & Decisions** — plain `three` (installed) instead of React Three Fiber: no new dependency. Brand
-`#1C7BD9`/`#21B67A` instead of the brief's `#2563EB`/`#4ADE80` (MEMORY 194). Typical vertebra = L3, typical rib = 6th
-(the only ones Z-Anatomy labels). Exam presets are a typed file, not an admin screen (no table exists) and are
-labelled "not an official format". Spotting/exam/viva/progress noindexed; lessons indexable.
-
-**Verification** — `npx tsc --noEmit` 0 errors. **17/17** osteology tests; all 12 suites **276 pass, 0 fail**.
-`npm run build` exit 0, shared 88.7 kB (+0.1), middleware 82.5 kB; three.js in lazy chunks only (0 pages load it
-eagerly). Headless Chrome (software WebGL) on `next start` and dev at 390 and 1440 px: models load, landmark
-fly-to, joint highlight/frame/capsule, mesh tap-picking, spotting check→feedback, exam start→answer→flag→refresh→
-resume→end early→results, viva reveal/revise, skeleton find/explore, 0 console errors, 0 overflow. API: forged token
-401, exam token on /check 403, oversize/malformed 400, no key in public payloads. Found and fixed along the way:
-Blender `.001` name clashes (taps hit nothing), global list CSS, stale exam clock, scroll-to-hero. **NOT verified:**
-a real phone or Safari; signed-in exam history written to Supabase (no test account used); dark mode; lint (not
-configured). The final build includes every change, the last being that wrong skeleton taps are no longer painted green.
-
-**Remaining** — specimen photographs; a named anatomy reviewer (`bylines.ts`); movement animations; syllabus match;
-the brief's sections after §14. **Next** — commit (assets are 11.7 MB of binaries), deploy, try it on a phone.
-
-### 2026-10-17 — Public contact email → shayan@pharmawallah.com
-
-Owner: "update email for info, use shayan@pharmawallah.com". The site's one public address (`support@`, unified on
-2026-10-12) is now `shayan@pharmawallah.com` in the footer, /contact, /about-us, /careers, /terms and /privacy.
-`HUMAN_TODO.md` now asks for confirmation that this inbox receives mail. **Not changed:** the /contact and /careers
-forms still deliver to `RECIPIENT_EMAIL` in `src/app/api/contact/route.ts` (a gmail address), and the admin
-allowlists are untouched. Verification: `npx tsc --noEmit` exit 0, 0 errors; no `support@` remains in `src/`.
-Not loaded in a browser. Privacy/terms version numbers were not bumped for a contact-address change.
-
-### 2026-10-17 — ad-08 "One Platform. A Whole Pharmacy Lab." (GSAP reel)
-
-"follow protocol" + the owner's 20-second, five-scene brief; asks: a different transition sound and transition type,
-GSAP-like visuals made with GSAP, every element carefully aligned.
-
-**Completed** (outside the repo, `~/personal/pharmawallah-marketing/video/ad-08/`)
-- `ad-08.mp4` (music) and `ad-08-no-music.mp4`, 20 s, white ground. Hook (workspace, line icons drawn, formula chips,
-  four real result cards) → phone rises, cards snap into a 2×2 orbit → the screen grows into a showcase card →
-  Dilution, First-Order vs Zero-Order Kinetics, Calibration Curve, Dissolution, each under its real name in blue
-  → "ONE PLATFORM. / ENDLESS POSSIBILITIES." grid that flies into the phone → column shutter → end card (mark,
-  PHARMAWALLAH, tagline, phone on the real Dilution screen, EXPLORE FREE CALCULATORS, pharmawallah.com, "For study and practice").
-- **GSAP**: one paused timeline, `render(t)` = `tl.seek(t)`, so it is still frame-exact. gsap 3.15 + DrawSVG, MotionPath
-  and CustomEase are copied into `_kit/vendor/gsap/` (no npm). New transition types: magnet assemble, container
-  transform, 3D carousel, deck deal, column shutter. None of the kit's eight styles is used.
-- **Sound**: `music.mjs` gains `"cutSound": "swipe"` (a rising glass swipe and ping on the cut), `"snaps"`, and a
-  `"bright"` style. These are opt-in: ad-07's bed regenerates byte-identical (md5).
-- `capture.mjs` loads each tool on its own example chip from the app export. Each chart is shot with its marks
-  hidden, and the marks are exported as the chart's own SVG, so DrawSVG redraws the real line over the real axes.
-
-**Figures** — asserted on the captured pages, re-derived in Python: V₂ = 25.0000 (solvent 20.0000); t½ 6.93 h,
-zero order 10.0 h; m 0.06635, c −0.0005, R² 0.9999, 6.82 µg/mL; 97.90 % at 60 min, 489.5 mg, 543.9 µg/mL.
-
-**Architecture & Decisions** — Brand `#1C7BD9`/`#21B67A` used in place of the brief's `#2563EB`/`#4ADE80` (skill
-override). "Half-Life & Kinetics" → the First-Order vs Zero-Order Kinetics Tool, because the Half-Life Calculator
-has no graph and every card must show a real name. Each app capture is scaled by one factor (0.575) on the 90 px
-margin grid. No count and no app claim are printed; the CTA is the website.
-
-**Verification** — Stills read around every cut. They caught and led to fixes for: a wrapped headline mask leaking
-its chars (MEMORY 212t), an empty card at the morph hand-off, a phone peeking at the bottom, and arcs crossing the
-headline. `ffprobe`: h264 1080×1920 30/1, 20.0 s (+aac). −13.9 LUFS. The spectrogram shows the groove running to
-the end. Eight frames pulled from the MP4 and read. **The music was never listened to.** I have not seen it inside
-Instagram/TikTok or on a phone. No repo code changed, so tsc/build were not affected and were not re-run.
-
-**Next** — the owner reviews ad-08.
-
-### 2026-10-13 — AdSense remediation, phased (audit → technical → trust → content → verification)
-
-User brief (5 phases, commit after each) + mid-task "also update the privacy policy and terms". Commits:
-`2ed77ea` (P1), `49ebe5d` + `241643d` (P2), `35284b1` (P3), `4fa1cee` (P4), P5 (this entry). Not pushed.
-
-**Completed**
-- **P1** `AUDIT.md`: route-by-route crawl of a production build (unique words, titles, descriptions, OG,
-  placeholder language, raw vs rendered). Found 46 pages with the home page's OG tags, 23 mixed-case URLs,
-  70 thin indexable pages, 26 pages (all course units) whose content arrived only via JS streaming, and
-  labelled empty ad boxes on every content page in production.
-- **P2** `pageMeta()` (title/description/canonical/OG together, fitted to 60 / 120–160 chars); 23 calculator
-  slugs → kebab-case with exact-match 301s in middleware and app/desktop slug migration; units read markdown
-  synchronously; `src/lib/indexing.ts` noindex table feeding metadata + sitemap; sitemap lastmod from git;
-  `ads.txt` exactly one line; ad units behind `NEXT_PUBLIC_ADS_ENABLED`, label removed; Organization JSON-LD
-  site-wide, breadcrumbs on courses.
-- **P3** bylines registry + neutral note (replacing "not independently reviewed"); Sources on 76/106 calculators;
-  About "how it works"; EEA/UK/CH consent banner gating the loader; Battle Royale board first names only + opt-out
-  + exact-name certificate search; `/community-guidelines`; privacy v3.2 and terms v1.2.
-- **P4** ~230-word home intro (server slot); unfinished wording removed; AUC "Multiple doses — not available"
-  mode removed; 25 draft guides + 25 briefs (status draft, unpublished); unit → guide links.
-- **P5** final build + crawl: 185 indexable = 185 in sitemap, 0 noindex in sitemap, 0 duplicate titles/
-  descriptions, 0 home OG, 0 mixed-case, 0 JS-only, 0 ad elements (built with dummy slot IDs set), loader on
-  every page; `HUMAN_TODO.md`; `docs/AUDIT-after-2026-10-13.md`.
-
-**Architecture & Decisions** — no formula changed. `/contact`, `/faqs`, `/careers` kept indexable though thin
-(trust pages). The University of Karachi is presented as an address only. The consent banner is basic, not a
-certified CMP (HUMAN_TODO). A crawl caught layout `robots` inheritance noindexing all units — fixed (MEMORY 205).
-The clinical dosing errors from 2026-10-12 remain an owner decision.
-
-**Verification** — `tsc` 0 errors (web, mobile, desktop). 259 tests pass, 0 fail (11 suites). Builds exit 0,
-shared 88.6 kB, middleware 82.5 kB (+0.6: slug map, consent). `mobile:build` exit 0, 0 ad strings, no mixed-case
-paths. Consent: DE without cookie → no loader + banner; PK → loader; DE + granted → loader. Board API returns first
-names; partial name search → none; code without name → 400. NOT verified: Search Console, real EEA traffic,
-the privacy migration on Supabase, a phone, Safari.
-
-### 2026-10-12 — AdSense "low value content" remediation, two briefs (with session `pharma-wallah-da`)
-
-"follow protocol" + a first remediation brief, then mid-task a "second-pass full-site audit" brief. Split by
-message with peer session `pharma-wallah-da` (counts, hero, download/app claims, Terms/Privacy, nav, 6 tools);
-this session (`-95`) took teaching content, guides, governance, structured data, podium, courses/MCQ claims,
-clinical audit, SEO/domains, crawls and the reports.
-
-**Completed**
-- **Teaching layer**: `CalcLearn` + `_learn.ts` on 21 calculators (worked example equal to the page's own output
-  and re-derived in Python, mistakes, limitations, references, related tools). **Five server-rendered guides**
-  under `/guides` (dilution, dose calculations, kinetics, accuracy/recovery, PK), each with worked examples and
-  practice questions. Citation registry (`references.ts`, 23 sources checked against publisher listings).
-- **Trust**: `/editorial-policy`; a provenance line + "Report an error" on every calculator; review labels that
-  cannot claim a review that did not happen; contact form prefills the subject (da).
-- **Claims**: one `CALCULATOR_COUNT` (106) everywhere (da); Download page Android-only (da); hero h1 no longer
-  concatenates and no longer says "The whole Pharm-D" (da); `/courses` "Complete Curriculum / HEC
-  Standardized Syllabus / 4+ Modules" → derived 4 subjects · 22 units · Sem 1; Terms v1.1 and Privacy v3.1 (da),
-  plus Privacy no longer claims ads are live and discloses the pathology test's Gemini marking.
-- **Podium**: written in rank order (it listed the runner-up first in its text); deterministic tie-break; tests.
-- **SEO**: JSON-LD (Organization/WebSite on `/`, BreadcrumbList on 106 tools and guides, Article on guides);
-  sitemap + guides + editorial policy, − two closed-event soft-redirect pages; clinical links off `academia.`.
-- **Audit**: live and local crawls, 660 MCQs validated, APK inspected, 12 clinical tools audited (read-only).
-
-**Files** — see `docs/ADSENSE_REMEDIATION_CHANGELOG.md` (both sessions, file by file).
-
-**Architecture & Decisions**
-- No formula, data, env, DNS or hosting change. **Clinical dosing errors were found and NOT fixed** — vancomycin
-  AUC/MIC target, renal apixaban tiers, pip-tazo band, geriatric renal rule, MME rotation, fentanyl patch
-  (`docs/CALCULATOR_INVENTORY_AND_ACCURACY.md` §3). Owner decision.
-- No ads added to new pages. The `academia.` → www redirect left to Vercel (MEMORY 201).
-- The first brief's `adsense-remediation-audit.md` / `adsense-educational-content.md` were folded into
-  `ADSENSE_FULL_AUDIT_REPORT.md` and `CONTENT_AND_FEATURE_AUDIT.md` rather than written twice.
-
-**Verification**
-- `npx tsc --noEmit` 0 errors; `-p mobile/tsconfig.json` 0. Tests **256 pass, 0 fail** (11 suites; +7
-  content-governance, +4 ranking). `npm run build` (isolated copy of the final combined tree) exit 0, shared
-  88.6 kB, middleware 81.9 kB. `npm run mobile:build` exit 0, 0 ad strings. Local production crawl: 241 routes,
-  240 × 200 + `/dashboard` 307, 0 soft redirects, 228 sitemap URLs all 200, 113 pages with JSON-LD. Headless
-  Chrome 1440/390 on 13 pages (both sessions): 0 overflow, 0 console errors; screenshots read.
-- NOT verified: Search Console, AdSense account, real phone, Safari, dark mode, a real contact email, MCQ
-  scoring, the APK rebuilt with today's content. Lint is not configured.
-
-**Remaining** — `docs/ADSENSE_MANUAL_VERIFICATION.md`. **Next** — owner decides on the clinical tools, then
-commit both sessions' work as one unit, deploy, resubmit the sitemap.
-
 
 ---
 
-> Older entries are in `.claude/history/2026-10.md`: 2026-10-11 (ad-07 dose + dilution reel), 2026-10-11 (ad-06 Biopharmaceutics reel), 2026-10-11 (ad-05 offline reel), 2026-10-10 (`reel-ads` skill + ad-04), 2026-10-08 (calculator guide, APK v1.5, ad videos), 2026-10-08 (Drug Stability Kinetics Calculator); and `.claude/history/2026-09.md`: 2026-09-30 (Battle Royale names/certificates/ranking), 2026-09-29 (Battle Royale podium, certificates, close button), 2026-09-27 (Battle Royale v1/v2), 2026-09-23/24 (ads per page, lesson files), 2026-09-23 (AdSense quality pass), 2026-09-22 (iOS target, Windows desktop target), 2026-09-22 (Dissolution Rate Constant Calculator, calculator-refinement skill), 2026-09-20 (brand kit), 2026-09-13/20 (pharmacy counter, calculator migration finish, disk diffusion, AI Guide, encyclopedia, community, Molecular Lab, about-us, TLC/colony, APK v1.1–1.3), 2026-09-13 (six analytical-practical calculators, calculation-tools hub rebuild, loading screen, dashboard rebuild, header app CTA +
+> Older entries are in `.claude/history/2026-10.md`: 2026-10-18 (Osteology Lab, its mobile fixes and the ad-09 reel), 2026-10-17 (contact email, ad-08 GSAP reel), 2026-10-13 (AdSense remediation, phased), 2026-10-12 (AdSense remediation, two briefs), 2026-10-11 (ad-07 dose + dilution reel), 2026-10-11 (ad-06 Biopharmaceutics reel), 2026-10-11 (ad-05 offline reel), 2026-10-10 (`reel-ads` skill + ad-04), 2026-10-08 (calculator guide, APK v1.5, ad videos), 2026-10-08 (Drug Stability Kinetics Calculator); and `.claude/history/2026-09.md`: 2026-09-30 (Battle Royale names/certificates/ranking), 2026-09-29 (Battle Royale podium, certificates, close button), 2026-09-27 (Battle Royale v1/v2), 2026-09-23/24 (ads per page, lesson files), 2026-09-23 (AdSense quality pass), 2026-09-22 (iOS target, Windows desktop target), 2026-09-22 (Dissolution Rate Constant Calculator, calculator-refinement skill), 2026-09-20 (brand kit), 2026-09-13/20 (pharmacy counter, calculator migration finish, disk diffusion, AI Guide, encyclopedia, community, Molecular Lab, about-us, TLC/colony, APK v1.1–1.3), 2026-09-13 (six analytical-practical calculators, calculation-tools hub rebuild, loading screen, dashboard rebuild, header app CTA +
 > Master Formula, auth pages, redesign Phase 0, top-design landing page, eight laboratory tools) and
 > 2026-09-12 (ADME landing page, AdSense, Outfit, PWA removal, APK distribution, Android app,
 > bootstrap).

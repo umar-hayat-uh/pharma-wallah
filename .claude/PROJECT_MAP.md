@@ -528,3 +528,5 @@ exported. See `.claude/skills/android-app-capacitor/SKILL.md`.
 **Not in this repo, by the owner's decision** — every push to `main` deploys the site. The ad kit, the
 renderer, the music synth and the ads live at `/home/umar-hayat/personal/pharmawallah-marketing/video/`
 (procedure in that folder's `README.md`; the skill is `.claude/skills/reel-ads/`). `/marketing/video/` is gitignored here as a guard.
+The 60-second **brand film** (16:9, eight scene files, a three.js world, real site captures, an original score) is in `video/ad-10/`; its MP4 is also copied to the gitignored `public/videos/`.
+The 5-second **logo reveal** (16:9, 60 fps, with and without a background) and the mark as vector (`mark.js`) are in `video/logo-reveal/`.

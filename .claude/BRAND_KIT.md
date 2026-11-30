@@ -23,7 +23,8 @@ palette (see §4).
 **The site's own one-line story:**
 > "We were never short of study material. We were short of one place to put it."
 
-**Headline on the homepage:** *The whole Pharm-D, Solved.* — where the last word cycles through
+**Headline on the homepage:** *Pharmacy maths, Solved.* (since 2026-10-12; it was "The whole Pharm-D, Solved."
+before) — where the last word cycles through
 **Solved. / Measured. / Practised. / Explained.**
 
 **Logo tagline:** *Your Pharmacy Learning Hub*
@@ -198,7 +199,14 @@ Aspect ratio of the full lockup is roughly **3.24 : 1**.
 - Keep clear space of at least the capsule's width on all sides.
 - Never recolour, stretch, rotate, add effects to, or reconstruct the mark.
 - **Asset files in the repo:** `public/images/logo/logo.svg` (white lockup),
-  `public/icons/icon-512x512.png` (colour mark on white, plus 48–384px sizes).
+  `public/icons/icon-512x512.png` (colour mark on white, plus 48–384px sizes). Both are rasters (the SVG
+  wraps a PNG); the largest is `public/icons/icon-1.png`.
+- **Animated logo (2026-11-27), outside the repo:** `~/personal/pharmawallah-marketing/video/logo-reveal/`.
+  A 5-second 1920×1080, 60 fps reveal ending on mark + "PharmaWallah" + "Pharmacy maths, Solved.", with sound.
+  It comes on the lab-white ground (`.mp4`) and with **no background** for laying over footage
+  (`-alpha.mov` for light footage, `-alpha-light.mov` with white lettering for dark footage). The same folder
+  holds the mark as true vector (`mark.js`), measured from the PNG. That is a faithful redraw for animation,
+  not a redesign; the "never reconstruct the mark" rule above still applies to everything else.
 
 ---
 
@@ -315,7 +323,7 @@ LinkedIn 1200×627 · carousel slides 1080×1350.
 3. **"Before the practical"** — a single step from a simulation (standardise the inoculum, measure the
    zone) as a teaching card.
 4. **The six pillars carousel** — one slide per pillar using the table in §8, each in its own colour.
-5. **"Works offline"** — the Android app: 104 calculators, 8.9 MB, no ads, no account.
+5. **"Works offline"** — the Android app: 106 calculators, 9.2 MB, no ads, no account.
 6. **Exam-season countdown** — a subject a day, linking to its lessons and MCQ bank.
 7. **Myth vs method** — a common calculation mistake, then the correct working.
 
@@ -333,9 +341,9 @@ LinkedIn 1200×627 · carousel slides 1080×1350.
 > gutter, on a white tile. Tagline: *Your Pharmacy Learning Hub.*
 > Voice: precise, calm, generous, never hypey; exact numbers only; real pharmacy vocabulary; no
 > emoji spam; no clinical claims — everything is for education only.
-> Headline to build from: **"The whole Pharm-D, Solved."**
-> Facts: 105 calculators, 22 published lessons, 8 wet-lab simulations, 3 spotting disciplines, 12,673 drugs,
-> a free offline Android app (v1.4, 8.9 MB, ad-free). Free, no account needed.
+> Headline to build from: **"Pharmacy maths, Solved."**
+> Facts: 106 calculators, 22 published lessons, 8 wet-lab simulations, 3 spotting disciplines, 12,673 drugs,
+> a free offline Android app (v1.5, 9.2 MB, ad-free). Free, no account needed.
 > Site: pharmawallah.com · Instagram: @pharmawallah_com
 
 ---

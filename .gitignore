@@ -79,3 +79,6 @@ android/keystore.properties
 
 # Ad videos and their kit live outside the repo (~/personal/pharmawallah-marketing); never commit them.
 /marketing/video/
+# The brand film's finished MP4 is copied here because its brief names this path (2026-11-28). Ignored for the
+# same reason as above: every push to main deploys public/. Delete this line to publish the film at /videos/.
+/public/videos/
