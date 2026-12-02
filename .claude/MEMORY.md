@@ -332,9 +332,10 @@ drops into an interactive setup prompt). Verification for any change here means 
 build + **manually exercising the affected route or page**.
 
 ### Deployment
-- Vercel is the evident target: `@vercel/analytics` and `@vercel/speed-insights` are mounted in the
-  root layout, and `getClientIp()` reads the `x-forwarded-for` header Vercel sets. There is **no**
-  `vercel.json` in the repo.
+- **Host: Vercel** (Vercel → Netlify 2026-11-04 → Vercel again 2026-12-02, owner's decision). Zero-config:
+  **no `vercel.json` and no services mode, deliberately** — one Next.js app; `src-tauri/` is the desktop
+  app, not a backend (`.vercelignore` excludes it). `netlify.toml` deleted 2026-12-02. See the
+  `deployment-and-env` skill §Hosting.
 - **No PWA.** `next-pwa` was removed on 2026-09-12; see §8 gotcha 16.
   it by hand**; change `next.config.mjs` and rebuild.
 - `npm run predeploy` / `npm run deploy` target `gh-pages` from an `out/` directory. **These cannot

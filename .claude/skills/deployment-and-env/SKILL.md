@@ -79,20 +79,23 @@ currently only `upload.wikimedia.org` and `princetonlibrary.org`. A new external
 added there or `next/image` refuses it.
 
 ### Hosting
-**Netlify since 2026-11-04** (Next.js Runtime v5, settings in `netlify.toml` + the Netlify UI). The
-Vercel packages (`@vercel/analytics`, `@vercel/speed-insights`) are still mounted and harmlessly 404.
-Netlify's **secrets scan** fails the build if an env value — or, via "smart detection", any
-key-SHAPED string — is in the build output; `netlify.toml` omits only Next's build cache,
-OpenCV.js (its base64 WASM contains `AIza…`/`ASIA…`-shaped runs) and the PUBLIC `NEXT_PUBLIC_*`
-keys (inlined into pages by design — it first failed on the AdSense publisher ID). A new public
-variable must be added to `SECRETS_SCAN_OMIT_KEYS` there. Never disable the scan, never omit a
-secret key, and never list `NEXT_PUBLIC_GEMINI_API_KEY`. **The build needs NO env vars** (`src/lib/services.ts`): keep secrets scoped to
-Functions/Runtime in Netlify, and NEXT_PUBLIC_* in Builds too (they are inlined at build time).
-A feature whose key is missing answers "unavailable at the moment" — gate new routes with
-`serviceGate()` (hard dependencies only). There is **no CI**.
+**Vercel again since 2026-12-02** (owner's decision; Netlify 2026-11-04 → 2026-12-02, dropped after its
+plan ran out, Known Issue 24). `netlify.toml` was deleted. **There is no `vercel.json` and none is needed**:
+Vercel detects Next.js and installs with pnpm from `packageManager`, `--frozen-lockfile` (MEMORY 152).
+Do not add a Vercel "services" config: the only deployable service is the Next.js app. `src-tauri/` is the
+offline Windows app (Tauri, no HTTP handler, cannot build on Vercel) and `.vercelignore` keeps it, `desktop/`,
+`mobile/`, `android/` and `ios/` out of the upload. Nothing in the code calls another service, so there are
+no bindings. Host-neutral code already in place: consent country from `request.geo` (Vercel and Netlify both
+fill it), `clientIp()` reads `x-real-ip` (Vercel sets it), `publicCache()` sends standard
+`Cache-Control: s-maxage` (Vercel honours it; the `Netlify-Vary` header is ignored). Vercel Analytics /
+Speed Insights were removed 2026-11-30; re-adding them is a separate decision.
+**The build needs NO env vars** (`src/lib/services.ts`): set secrets for Production/Preview runtime, and
+NEXT_PUBLIC_* before the build (they are inlined at build time). A feature whose key is missing answers
+"unavailable at the moment" — gate new routes with `serviceGate()` (hard dependencies only). There is **no CI**.
+Vercel's Hobby plan is for non-commercial use; the site runs AdSense — owner's call (Pro plan).
 
-**Server function size.** Netlify packs all server code into one function and refuses an upload over
-50 MB zipped. Never read `public/` from server code with a runtime path (`process.cwd()` + `"public"`):
+**Server function size.** Netlify packed all server code into one function and refused an upload over
+50 MB zipped; Vercel's limit is 250 MB unzipped per function. Never read `public/` from server code with a runtime path (`process.cwd()` + `"public"`):
 Next's tracer then copies the WHOLE folder (245 MB) into the function. Measure such things in
 `next.config.mjs` at build time instead (see `env.PW_*_BYTES`). `experimental.outputFileTracingExcludes`
 keeps `public/` and sharp out. Check before pushing anything that adds server dependencies: build

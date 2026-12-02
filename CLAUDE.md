@@ -589,6 +589,7 @@ existing dead assets into working pages at the lowest risk-per-value ratio in th
 
 ### Known Issues
 24. **The live site is down: Netlify answers `503 {"error":"usage_exceeded"}` on every URL (seen 2026-11-30).**
+    **2026-12-02: the owner is moving hosting back to Vercel** (`netlify.toml` deleted; zero-config, no `vercel.json`). The Netlify outage ends once the Vercel project serves the domain.
     **Code side addressed (uncommitted, 2026-11-30, Phases 2–6):** 307 pages are now prerendered (was 0) — the root
     layout no longer reads the request; see the §8 entry and `docs/performance/PHASES_2-6.md`. Takes effect on deploy.
     The plan's usage ran out; only the Netlify billing page says which meter. Code can lower future use (ROADMAP
@@ -787,6 +788,19 @@ existing dead assets into working pages at the lowest risk-per-value ratio in th
 
 > Newest first. Never paste source code here. Archive entries older than ~10 into
 > `.claude/history/YYYY-MM.md`.
+
+### 2026-12-02 — Hosting back to Vercel: zero-config, `netlify.toml` removed
+
+"Follow protocol" + a pasted Vercel brief proposing a multi-service `vercel.json` (`app` = Next.js, `src-tauri` =
+Rust). **Completed:** `src-tauri` is the Tauri desktop app (no HTTP handler, needs a desktop toolchain), not a
+backend; no code calls another service (no internal URLs, no localhost), so there is one service and no
+bindings. Owner chose **no `vercel.json`** (Vercel's Next.js detection) and **deleting `netlify.toml`**. Host-
+specific code checked and already neutral: `request.geo` consent, `clientIp()` via `x-real-ip`, standard
+`s-maxage` caching. Deployment skill and MEMORY §Deployment rewritten.
+**Verification:** `pnpm install --frozen-lockfile --lockfile-only` passes (Vercel's install check). No app code
+changed, so tsc/tests/build not re-run (build baseline: passes with no env, 2026-11-30). **NOT verified:** a Vercel
+deploy. **Next (owner):** import/reconnect the repo in Vercel, set env vars (names in MEMORY §6), point
+`www`/apex/`clinical.` at Vercel; Hobby plan is non-commercial and the site runs AdSense.
 
 ### 2026-11-30 — Performance Phases 2–6: static rendering, images, lazy charts, backend, dependency cleanup
 

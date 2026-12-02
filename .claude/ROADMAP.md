@@ -443,7 +443,7 @@ view is a function run, because the root layout reads `headers()`/`cookies()`).
 - ✅ Drug–drug autocomplete debounced (250 ms) with stale-request abort
 - ✅ jsPDF / html2canvas loaded on click (MCQ bank, prescription reader)
 - ✅ `sharp`, `@types/lodash` → devDependencies (lockfile updated, versions unchanged)
-- ⬜ Verify on a deploy: `Cache-Status` / `Netlify-CDN-Cache-Control` on a cached API, the consent banner from an EEA IP, rate limits with Upstash
+- ⬜ Verify on a deploy (host is Vercel again since 2026-12-02): `x-vercel-cache` on a cached API, the consent banner from an EEA IP, rate limits with Upstash
 
 ### Phases 2–6 🟡 (2026-11-30, session `pharma-wallah-b1`, same branch, **not committed, not deployed**) — `docs/performance/PHASES_2-6.md`
 - ✅ F13 Static pages: 0 → 307 prerendered HTML; generated per-route metadata layouts (test-guarded), consent by
